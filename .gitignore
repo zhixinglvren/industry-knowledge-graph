@@ -1,0 +1,6 @@
+# 隐私 / 本地记忆（不发布）
+.workbuddy/
+
+# 开发/临时文件（不发布）
+_check.js
+build_manufacturing.py

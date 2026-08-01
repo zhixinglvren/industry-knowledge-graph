@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<!-- @author wangxin49245 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 行业知识图谱</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+  /* ============================================================
+     THEME: DARK (default)
+     ============================================================ */
+  :root {
+    --bg: #0b1120;
+    --surface: #151d2e;
+    --surface-hover: #1e293b;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border: rgba(255,255,255,0.06);
+    --border-strong: rgba(255,255,255,0.12);
+    --row-stripe: rgba(255,255,255,0.03);
+    --btn-bg: rgba(21,29,46,0.8);
+    --tooltip-bg: rgba(15,23,42,0.95);
+    --accent-blue: rgba(59,130,246,0.5);
+    --focus-ring: rgba(59,130,246,0.4);
+    --arch-bg: #0b1120;
+    --arch-node-text: #e2e8f0;
+    --arch-node-sub: #94a3b8;
+  }
+
+  /* ============================================================
+     THEME: LIGHT
+     ============================================================ */
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-hover: #f1f5f9;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #6b7280;
+    --border: rgba(0,0,0,0.06);
+    --border-strong: rgba(0,0,0,0.12);
+    --row-stripe: rgba(0,0,0,0.04);
+    --btn-bg: rgba(255,255,255,0.9);
+    --tooltip-bg: rgba(255,255,255,0.96);
+    --accent-blue: rgba(37,99,235,0.4);
+    --focus-ring: rgba(37,99,235,0.3);
+    --arch-bg: #f8fafc;
+    --arch-node-text: #0f172a;
+    --arch-node-sub: #64748b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    transition: background 0.35s, color 0.35s;
+  }
+
+  /* ====== Global Scrollbar ====== */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+  * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+  /* ====== Focus ====== */
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* ====== TOP BAR ====== */
+  #topbar {
+    height: 46px; min-height: 46px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 20px;
+    gap: 4px; z-index: 20;
+    transition: background 0.35s, border-color 0.35s;
+  }
+  #topbar .brand {
+    font-size: 14px; font-weight: 600; color: var(--text-primary);
+    margin-right: 24px; letter-spacing: 0.02em;
+  }
+  #topbar .view-btn {
+    font-size: 12px; padding: 6px 16px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: transparent;
+    color: var(--text-secondary); cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+  #topbar .view-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
+  #topbar .view-btn.active {
+    color: var(--text-primary); background: var(--accent-blue);
+    border-color: var(--accent-blue);
+  }
+  #topbar .spacer { flex: 1; }
+  #theme-btn {
+    font-size: 12px; padding: 6px 14px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: transparent;
+    color: var(--text-secondary); cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+  #theme-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
+
+  /* ====== BODY ====== */
+  #body-wrap { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+  /* ====== SIDEBAR ====== */
+  aside {
+    width: 290px; min-width: 290px; height: 100%;
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; z-index: 10; overflow-y: auto;
+    transition: width 0.3s, background 0.35s, border-color 0.35s;
+  }
+  aside.collapsed { width: 0; min-width: 0; overflow: hidden; border: none; }
+  #sidebar-toggle {
+    position: absolute; left: 290px; top: 56px; z-index: 30;
+    width: 22px; height: 50px; border-radius: 0 6px 6px 0;
+    border: 1px solid var(--border-strong); border-left: none;
+    background: var(--surface); color: var(--text-muted); cursor: pointer;
+    font-size: 12px; display: flex; align-items: center; justify-content: center;
+    transition: left 0.3s, background 0.35s;
+  }
+  #sidebar-toggle.collapsed { left: 0; }
+
+  aside section { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  aside section h3 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  .legend-group { margin-bottom: 12px; }
+  .legend-group:last-child { margin-bottom: 0; }
+  .legend-group h4 { font-size: 12px; font-weight: 500; color: var(--text-primary); margin-bottom: 5px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); padding: 2px 0; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-line { width: 20px; height: 2px; flex-shrink: 0; border-radius: 1px; }
+
+  .layer-legend { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .layer-legend .swatch { width: 18px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ====== VIEW CONTAINERS ====== */
+  .view { display: none; flex: 1; height: 100%; position: relative; }
+  .view.active { display: flex; }
+
+  /* ====== Pan/Zoom cursor ====== */
+  .pz-view { cursor: grab; }
+  .pz-view.pz-grabbing { cursor: grabbing; }
+
+  /* ====== Search box ====== */
+  #search-box {
+    position: absolute; top: 12px; left: 12px; z-index: 10;
+    display: none;
+  }
+  #search-box.visible { display: flex; align-items: center; gap: 6px; }
+  #node-search {
+    font-size: 13px; padding: 8px 14px 8px 32px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-primary); width: 260px; font-family: inherit;
+    backdrop-filter: blur(8px); transition: all 0.2s;
+  }
+  #node-search:focus { outline: none; border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+  #node-search::placeholder { color: var(--text-muted); }
+  #search-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    font-size: 13px; color: var(--text-muted); pointer-events: none;
+  }
+  #search-count {
+    font-size: 11px; color: var(--text-muted); white-space: nowrap;
+    background: var(--btn-bg); padding: 3px 8px; border-radius: 4px;
+    border: 1px solid var(--border); backdrop-filter: blur(8px);
+  }
+
+  /* ====== VIEW 1: FORCE GRAPH ====== */
+  #view-graph { cursor: grab; }
+  #view-graph:active { cursor: grabbing; }
+  #view-graph svg { width: 100%; height: 100%; }
+
+  @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+  .link-selected-flow { stroke-dasharray: 8 4; animation: dashFlow 0.6s linear infinite; }
+
+  .edge-label { font-size: 12px; fill: var(--text-secondary); pointer-events: none; text-anchor: middle; opacity: 0.85; font-weight: 500; }
+  .tooltip {
+    position: absolute; pointer-events: none;
+    background: var(--tooltip-bg); border: 1px solid var(--border-strong);
+    border-radius: 8px; padding: 10px 14px; font-size: 13px;
+    color: var(--text-primary); backdrop-filter: blur(12px);
+    max-width: 240px; opacity: 0; transition: opacity 0.15s; z-index: 20;
+  }
+  .tooltip .name { font-weight: 600; margin-bottom: 4px; }
+  .tooltip .category { font-size: 11px; color: var(--text-secondary); }
+
+  #controls { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 6px; z-index: 10; }
+  .ctrl-btn {
+    width: 34px; height: 34px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-secondary); font-size: 15px; cursor: pointer;
+    backdrop-filter: blur(8px); transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ctrl-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+  #edge-toggle { position: absolute; bottom: 20px; left: 20px; z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; }
+  #edge-toggle button {
+    font-size: 11px; padding: 5px 10px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-secondary); cursor: pointer;
+    backdrop-filter: blur(8px); transition: all 0.2s; font-family: inherit;
+  }
+  #edge-toggle button:hover { color: var(--text-primary); }
+  #edge-toggle button.active { color: var(--text-primary); border-color: var(--border-strong); }
+
+  /* ====== VIEW 2: ARCHITECTURE ====== */
+  #view-arch { overflow: hidden; background: var(--arch-bg); transition: background 0.35s; }
+  #view-arch svg { width: 100%; height: 100%; display: block; }
+
+  .arch-tooltip {
+    position: absolute; pointer-events: none;
+    background: var(--tooltip-bg); border: 1px solid var(--border-strong);
+    border-radius: 8px; padding: 12px 16px; font-size: 13px;
+    color: var(--text-primary); backdrop-filter: blur(12px);
+    max-width: 300px; opacity: 0; transition: opacity 0.15s; z-index: 25; line-height: 1.5;
+  }
+  .arch-tooltip .t-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .arch-tooltip .t-sub { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+  .arch-tooltip .t-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
+
+  #arch-controls { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 6px; z-index: 10; }
+  #arch-controls button {
+    width: 34px; height: 34px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-secondary); font-size: 15px; cursor: pointer;
+    backdrop-filter: blur(8px); transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #arch-controls button:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+  /* ====== VIEW 3: FLOW ====== */
+  #view-flow { overflow: hidden; background: var(--bg); transition: background 0.35s; }
+  #view-flow svg { width: 100%; height: 100%; display: block; }
+  .flow-tooltip {
+    position: absolute; pointer-events: none;
+    background: var(--tooltip-bg); border: 1px solid var(--border-strong);
+    border-radius: 8px; padding: 8px 12px; font-size: 12px;
+    color: var(--text-primary); backdrop-filter: blur(12px);
+    max-width: 240px; opacity: 0; transition: opacity 0.15s; z-index: 20;
+  }
+  .flow-tooltip .ft-label { font-weight: 600; margin-bottom: 2px; }
+  .flow-tooltip .ft-sub { font-size: 11px; color: var(--text-secondary); }
+  .flow-box { transition: fill-opacity 0.2s, stroke-opacity 0.2s; cursor: pointer; }
+  .flow-box:hover { fill-opacity: 0.35 !important; stroke-opacity: 0.8 !important; }
+  .flow-box.dimmed { fill-opacity: 0.08 !important; stroke-opacity: 0.15 !important; }
+  .flow-box.highlighted { fill-opacity: 0.45 !important; stroke-opacity: 1 !important; filter: drop-shadow(0 0 8px currentColor); }
+
+  .phase-header { cursor: pointer; }
+  .phase-header rect { transition: fill-opacity 0.2s, stroke-opacity 0.2s; }
+  .phase-header:hover rect { fill-opacity: 0.4 !important; }
+  .phase-header.active rect { fill-opacity: 0.55 !important; stroke: currentColor; stroke-width: 1.5; stroke-opacity: 0.85; }
+  .flow-arrow-anim.dimmed { stroke-opacity: 0.08 !important; }
+
+  #flow-controls { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 6px; z-index: 10; }
+  #flow-controls button {
+    width: 34px; height: 34px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-secondary); font-size: 15px; cursor: pointer;
+    backdrop-filter: blur(8px); transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #flow-controls button:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+  @keyframes flowDashAnim { to { stroke-dashoffset: -24; } }
+  .flow-arrow-anim { stroke-dasharray: 8 6; animation: flowDashAnim 0.7s linear infinite; }
+
+  /* ====== VIEW 4: ROLE / 行业总览 ====== */
+  #view-role { display: none !important; overflow-y: auto; overflow-x: hidden; background: var(--bg); transition: background 0.35s; }
+  #view-role.active { display: block !important; }
+  .role-page { padding: 28px 32px 60px; max-width: 1240px; margin: 0 auto; }
+  .role-section { margin-bottom: 36px; }
+  .role-section-title { font-size: 18px; font-weight: 800; color: #fbbf24; margin: 0 0 14px; padding-bottom: 6px; border-bottom: 2px solid rgba(251,191,36,0.25); }
+  .role-section-title.s-blue { color: #60a5fa; border-color: rgba(96,165,250,0.25); }
+  .role-section-title.s-green { color: #34d399; border-color: rgba(52,211,153,0.25); }
+  .role-section-title.s-purple { color: #a78bfa; border-color: rgba(167,139,250,0.25); }
+  .role-section-title.s-red { color: #f87171; border-color: rgba(248,113,113,0.25); }
+
+  .role-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .role-ind-card { border-radius: 10px; padding: 16px 14px; border: 1px solid; }
+  .role-ind-card .name { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .role-ind-card .scale { font-size: 17px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; line-height: 1.3; }
+  .role-ind-card .share { font-size: 11px; color: var(--text-secondary); font-weight: 500; margin-bottom: 4px; }
+  .role-ind-card .desc { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+
+  .role-trend { margin-top: 14px; padding: 12px 16px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+  .role-trend p { margin: 0 0 6px; font-size: 13px; color: var(--text-secondary); font-weight: 500; line-height: 1.6; }
+  .role-trend p:last-child { margin-bottom: 0; }
+
+  .role-note { margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); font-weight: 500; line-height: 1.6; }
+
+  .syi-wrap { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .syi-center { border-radius: 12px; padding: 14px 28px; background: rgba(167,139,250,0.12); border: 2px solid #a78bfa; text-align: center; }
+  .syi-center .t { font-size: 18px; font-weight: 800; color: #a78bfa; }
+  .syi-center .s { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+  .syi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; width: 100%; }
+  .syi-node { border-radius: 10px; padding: 14px; border: 1px solid; text-align: center; }
+  .syi-node .label { font-size: 15px; font-weight: 700; }
+  .syi-node .sub { font-size: 11px; color: var(--text-secondary); font-weight: 500; margin-top: 3px; }
+  .syi-node .dsc { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .syi-node .arr { font-size: 12px; color: var(--text-secondary); margin-top: 6px; font-weight: 600; }
+
+  .role-tables { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .role-tbl-card { border-radius: 10px; border: 1px solid; overflow: hidden; }
+  .role-tbl-card .tbl-title { padding: 10px 16px; font-size: 15px; font-weight: 700; }
+  .role-tbl-card table { width: 100%; border-collapse: collapse; }
+  .role-tbl-card th, .role-tbl-card td { padding: 7px 12px; text-align: left; font-size: 13px; }
+  .role-tbl-card thead th { font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-strong); }
+  .role-tbl-card tbody tr:nth-child(odd) { background: var(--row-stripe); }
+  .role-tbl-card tbody td { color: var(--text-secondary); }
+
+  .role-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .role-two-col { grid-template-columns: 1fr; } }
+
+  .role-hosp-list { list-style: none; padding: 0; margin: 0; }
+  .role-hosp-list li { padding: 6px 0; font-size: 13px; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+  .role-hosp-list li:last-child { border-bottom: none; }
+  .role-mkt-list { list-style: none; padding: 0; margin: 8px 0 0; }
+  .role-mkt-list li { padding: 5px 0; font-size: 12px; color: var(--text-secondary); }
+
+  .role-timeline { display: flex; flex-direction: column; gap: 0; }
+  .role-tl-item { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .role-tl-item:last-child { border-bottom: none; }
+  .role-tl-item .yr { font-size: 13px; font-weight: 700; color: #f87171; min-width: 60px; flex-shrink: 0; }
+  .role-tl-item .ev { font-size: 13px; font-weight: 600; color: var(--text-primary); min-width: 210px; flex-shrink: 0; }
+  .role-tl-item .ds { font-size: 12px; color: var(--text-secondary); }
+
+  @media (max-width: 768px) {
+    aside { width: 100%; min-width: 0; height: auto; max-height: 35vh; }
+    #sidebar-toggle { display: none; }
+    #search-box { left: 8px; top: 8px; }
+    #node-search { width: 180px; }
+  }
+
+  /* ====== DETAIL PANEL ====== */
+  #detail-panel {
+    position: absolute; top: 10px; right: 10px; z-index: 1000;
+    width: 370px; max-height: calc(100% - 60px);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transition: background 0.35s, border-color 0.35s;
+    pointer-events: auto;
+  }
+  #detail-panel.visible { display: flex; animation: panelSlideIn 0.25s ease-out; }
+  @keyframes panelSlideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  #detail-panel .dp-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  #detail-panel .dp-icon {
+    font-size: 26px; width: 44px; height: 44px;
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  #detail-panel .dp-title { flex: 1; }
+  #detail-panel .dp-name { font-size: 17px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px; }
+  #detail-panel .dp-sub { font-size: 12px; color: var(--text-secondary); }
+  #detail-panel .dp-badge {
+    display: inline-block; font-size: 11px; padding: 2px 10px; border-radius: 10px; margin-top: 4px;
+  }
+  #detail-panel .dp-close {
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border-strong);
+    background: transparent; color: var(--text-secondary); font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s;
+  }
+  #detail-panel .dp-close:hover { background: var(--surface-hover); color: var(--text-primary); }
+  #detail-panel .dp-body {
+    padding: 16px 20px; overflow-y: auto; flex: 1;
+  }
+  #detail-panel .dp-section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-muted); margin-bottom: 10px; margin-top: 14px;
+  }
+  #detail-panel .dp-section-title:first-child { margin-top: 0; }
+  #detail-panel .dp-desc {
+    font-size: 13px; color: var(--text-secondary); line-height: 1.7;
+  }
+  #detail-panel .dp-conn-item {
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px; color: var(--text-primary);
+  }
+  #detail-panel .dp-conn-item:last-child { border-bottom: none; }
+  #detail-panel .dp-conn-dir { font-size: 11px; color: var(--text-muted); width: 22px; flex-shrink: 0; line-height: 1.8; }
+  #detail-panel .dp-conn-target { flex: 1; min-width: 80px; line-height: 1.8; }
+  #detail-panel .dp-conn-label {
+    font-size: 11px; color: var(--text-secondary);
+    padding: 2px 8px; border-radius: 4px;
+    background: var(--surface-hover);
+    white-space: nowrap; flex-shrink: 0; margin: 2px 0;
+  }
+  .dp-info-row {
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .dp-info-row:last-child { border-bottom: none; }
+  .dp-info-label {
+    font-size: 11px; color: var(--text-muted);
+    min-width: 64px; padding-top: 2px;
+    text-transform: uppercase; letter-spacing: 0.05em; flex-shrink: 0;
+  }
+  .dp-info-value {
+    font-size: 13px; color: var(--text-primary); line-height: 1.6;
+  }
+
+  /* ====== D3 Load Fail ====== */
+  .d3-fail-msg {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; color: var(--text-muted); font-size: 14px; text-align: center;
+  }
+
+  /* ====== SITE FOOTER (disclaimer) ====== */
+  #site-footer {
+    flex: 0 0 auto;
+    min-height: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    padding: 5px 18px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    position: relative;
+    z-index: 15;
+    transition: background .35s, border-color .35s, color .35s;
+  }
+  #site-footer .brand { color: var(--text-secondary); font-weight: 600; letter-spacing: .02em; }
+  #site-footer .sep { opacity: .45; }
+
+  /* ====== WATERMARK (subtle attribution) ====== */
+  .kg-watermark {
+    position: fixed;
+    right: 12px;
+    bottom: 34px;
+    font-size: 12px;
+    letter-spacing: .1em;
+    color: var(--text-muted);
+    opacity: .12;
+    pointer-events: none;
+    user-select: none;
+    z-index: 14;
+    white-space: nowrap;
+    transition: opacity .35s;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <span class="brand">🧠 AI 行业知识图谱</span>
+  <button class="view-btn active" data-view="role">📊 行业总览</button>
+  <button class="view-btn" data-view="graph">🔗 关系网络</button>
+  <button class="view-btn" data-view="arch">🏗 技术栈架构</button>
+  <button class="view-btn" data-view="flow">🔄 模型生命周期</button>
+  <span class="spacer"></span>
+  <button id="theme-btn">🌙 暗色模式</button>
+</div>
+
+<!-- BODY -->
+<div id="body-wrap">
+  <aside id="sidebar" class="collapsed">
+    <section id="sec-general">
+      <h3>图例</h3>
+      <div class="legend-group">
+        <h4>产业类别</h4>
+        <div class="legend-item"><span class="legend-dot" style="background:#ef4444"></span> 芯片 · 算力硬件</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span> 云 · 算力平台</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#a78bfa"></span> 基础大模型</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span> 框架 · 工具链</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#34d399"></span> 应用 · Agent</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#14b8a6"></span> 数据 · 资本 · 政策</div>
+      </div>
+      <div class="legend-group">
+        <h4>关系类型</h4>
+        <div class="legend-item"><span class="legend-line" style="background:#f59e0b"></span> 供应链</div>
+        <div class="legend-item"><span class="legend-line" style="background:#3b82f6"></span> 算力支撑</div>
+        <div class="legend-item"><span class="legend-line" style="background:#a78bfa"></span> 技术依赖</div>
+        <div class="legend-item"><span class="legend-line" style="background:#10b981"></span> 投资 · 资本</div>
+        <div class="legend-item"><span class="legend-line" style="background:#0891b2"></span> 数据供给</div>
+        <div class="legend-item"><span class="legend-line" style="background:#dc2626"></span> 生态 · 治理</div>
+      </div>
+    </section>
+    <section id="sec-layers" style="display:none;">
+      <h3>技术栈分层</h3>
+      <div class="legend-item layer-legend"><span class="swatch" style="background:rgba(52,211,153,0.5)"></span> 应用 · Agent 层</div>
+      <div class="legend-item layer-legend"><span class="swatch" style="background:rgba(245,158,11,0.5)"></span> 框架 · 工具链层</div>
+      <div class="legend-item layer-legend"><span class="swatch" style="background:rgba(167,139,250,0.5)"></span> 基础大模型层</div>
+      <div class="legend-item layer-legend"><span class="swatch" style="background:rgba(59,130,246,0.5)"></span> 云 · 算力平台层</div>
+      <div class="legend-item layer-legend"><span class="swatch" style="background:rgba(239,68,68,0.5)"></span> 芯片 · 硬件层</div>
+      <div class="legend-item layer-legend"><span class="swatch" style="background:rgba(20,184,166,0.5)"></span> 数据 · 资本 · 政策层</div>
+    </section>
+  </aside>
+  <button id="sidebar-toggle" class="collapsed" title="折叠侧栏">▶</button>
+
+  <!-- Detail panel -->
+  <div id="detail-panel">
+    <div class="dp-header">
+      <span class="dp-icon" id="dp-icon"></span>
+      <div class="dp-title">
+        <div class="dp-name" id="dp-name"></div>
+        <div class="dp-sub" id="dp-sub"></div>
+        <span class="dp-badge" id="dp-badge"></span>
+      </div>
+      <button class="dp-close" id="dp-close" title="关闭 (Esc)">✕</button>
+    </div>
+    <div class="dp-body">
+      <div class="dp-section-title">简介与定位</div>
+      <div class="dp-desc" id="dp-desc"></div>
+      <div id="dp-info-rows"></div>
+      <div class="dp-section-title" style="margin-top:14px;">关联关系</div>
+      <div id="dp-connections"></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-graph">
+    <div id="search-box">
+      <span id="search-icon">🔍</span>
+      <input type="text" id="node-search" placeholder="搜索企业/模型/技术..." autocomplete="off">
+      <span id="search-count"></span>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+    <div id="edge-toggle" style="display:none;">
+      <button data-type="supply" class="active">供应链</button>
+      <button data-type="compute" class="active">算力支撑</button>
+      <button data-type="tech" class="active">技术依赖</button>
+      <button data-type="invest" class="active">投资资本</button>
+      <button data-type="data" class="active">数据供给</button>
+      <button data-type="govern" class="active">生态治理</button>
+    </div>
+    <div id="controls" style="display:none;">
+      <button class="ctrl-btn" id="btn-zoom-in" title="放大">+</button>
+      <button class="ctrl-btn" id="btn-zoom-out" title="缩小">−</button>
+      <button class="ctrl-btn" id="btn-reset" title="重置">↺</button>
+    </div>
+  </div>
+
+  <div class="view pz-view" id="view-arch">
+    <div class="arch-tooltip" id="arch-tooltip"></div>
+    <svg id="arch-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="arch-controls">
+      <button id="arch-zoom-in" title="放大">+</button>
+      <button id="arch-zoom-out" title="缩小">−</button>
+      <button id="arch-reset" title="重置">↺</button>
+    </div>
+  </div>
+
+  <div class="view pz-view" id="view-flow">
+    <div class="flow-tooltip" id="flow-tooltip"></div>
+    <svg id="flow-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="flow-controls">
+      <button id="flow-zoom-in" title="放大">+</button>
+      <button id="flow-zoom-out" title="缩小">−</button>
+      <button id="flow-reset" title="重置">↺</button>
+    </div>
+  </div>
+
+  <div class="view active" id="view-role">
+    <div id="role-page" class="role-page"></div>
+  </div>
+</div>
+
+<script>
+// ==========================================================
+// SVG HELPER
+// ==========================================================
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs={}, parent) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v != null && v !== undefined) e.setAttribute(k, v);
+  }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+// ==========================================================
+// SHARED PAN/ZOOM
+// ==========================================================
+let _pzMoved = false;
+function enablePanZoom(viewEl, svgEl, opts = {}) {
+  const { zoomInId, zoomOutId, resetId } = opts;
+  let vbStr = svgEl.getAttribute("viewBox");
+  if (!vbStr) return;
+  const parts = vbStr.split(/\s+/).map(Number);
+  let [bx, by, bw, bh] = parts;
+  let scale = 1, px = bx, py = by;
+  let dragging = false, sx = 0, sy = 0, startPx = 0, startPy = 0;
+
+  function apply() {
+    const w = bw / scale, h = bh / scale;
+    svgEl.setAttribute("viewBox", `${px} ${py} ${w} ${h}`);
+  }
+  viewEl.addEventListener("wheel", e => {
+    e.preventDefault();
+    const rect = svgEl.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / rect.width;
+    const my = (e.clientY - rect.top) / rect.height;
+    const wBefore = bw / scale, hBefore = bh / scale;
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    scale = Math.min(6, Math.max(0.3, scale * factor));
+    const wAfter = bw / scale, hAfter = bh / scale;
+    px += (wBefore - wAfter) * mx;
+    py += (hBefore - hAfter) * my;
+    apply();
+  }, { passive: false });
+  viewEl.addEventListener("pointerdown", e => {
+    if (e.target && e.target.closest && e.target.closest("button, [data-id], .flow-box, .phase-header, text")) return;
+    dragging = true; _pzMoved = false;
+    sx = e.clientX; sy = e.clientY; startPx = px; startPy = py;
+    viewEl.classList.add("pz-grabbing");
+    viewEl.setPointerCapture(e.pointerId);
+  });
+  viewEl.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const rect = svgEl.getBoundingClientRect();
+    const dx = (e.clientX - sx) / rect.width * (bw / scale);
+    const dy = (e.clientY - sy) / rect.height * (bh / scale);
+    if (Math.abs(e.clientX - sx) > 3 || Math.abs(e.clientY - sy) > 3) _pzMoved = true;
+    px = startPx - dx; py = startPy - dy;
+    apply();
+  });
+  viewEl.addEventListener("pointerup", e => {
+    dragging = false; viewEl.classList.remove("pz-grabbing");
+    try { viewEl.releasePointerCapture(e.pointerId); } catch (err) {}
+    setTimeout(() => { _pzMoved = false; }, 30);
+  });
+  viewEl.addEventListener("pointercancel", () => {
+    dragging = false; viewEl.classList.remove("pz-grabbing");
+  });
+  if (zoomInId) document.getElementById(zoomInId).onclick = () => { scale = Math.min(6, scale * 1.25); apply(); };
+  if (zoomOutId) document.getElementById(zoomOutId).onclick = () => { scale = Math.max(0.3, scale * 0.8); apply(); };
+  if (resetId) document.getElementById(resetId).onclick = () => { scale = 1; px = bx; py = by; apply(); };
+  return { reset() { scale = 1; px = bx; py = by; apply(); } };
+}
+
+// ==========================================================
+// CATEGORY & RELATION DEFINITIONS
+// ==========================================================
+const catColors = {
+  chip:  "#ef4444", cloud: "#3b82f6", model: "#a78bfa",
+  infra: "#f59e0b", app:   "#34d399", eco:   "#14b8a6",
+};
+const catNames = {
+  chip:"芯片·算力硬件", cloud:"云·算力平台", model:"基础大模型",
+  infra:"框架·工具链", app:"应用·Agent", eco:"数据·资本·政策",
+};
+const catGlow = {
+  chip:"rgba(239,68,68,0.75)", cloud:"rgba(59,130,246,0.75)", model:"rgba(167,139,250,0.75)",
+  infra:"rgba(245,158,11,0.75)", app:"rgba(52,211,153,0.75)", eco:"rgba(20,184,166,0.75)",
+};
+const markerColors = {
+  supply:"#f59e0b", compute:"#3b82f6", tech:"#a78bfa", invest:"#10b981", data:"#0891b2", govern:"#dc2626",
+};
+const typeNames = { supply:"供应链", compute:"算力支撑", tech:"技术依赖", invest:"投资·资本", data:"数据供给", govern:"生态·治理" };
+
+// ==========================================================
+// DATA: Nodes  (cat 类别 / rep 代表 / region 地区 / note 关键地位)
+// ==========================================================
+const allNodes = [
+  // ---------- 芯片·算力硬件 ----------
+  { id:"nvidia", name:"英伟达 NVIDIA", cat:"chip", sub:"GPU·算力霸主",
+    desc:"全球AI算力的事实标准。数据中心GPU占据训练市场绝大部分份额，凭借CUDA软件生态构筑最深护城河，是本轮AI浪潮最大受益者。",
+    rep:"H100 / H200 / B200 / GB200 · CUDA", region:"美国", note:"AI算力事实标准，CUDA生态壁垒，市值长期居全球前列" },
+  { id:"amd", name:"AMD", cat:"chip", sub:"GPU挑战者",
+    desc:"英伟达最主要的通用GPU竞争者。Instinct系列主打大显存与性价比，ROCm软件栈持续追赶CUDA生态，是云厂商多元化采购的首选备份。",
+    rep:"Instinct MI300X / MI325X · ROCm", region:"美国", note:"性价比替代方案，ROCm生态仍在追赶" },
+  { id:"google_tpu", name:"谷歌 TPU", cat:"chip", sub:"自研AI ASIC",
+    desc:"谷歌自研张量处理器，专为大规模训练与推理设计。自用于训练Gemini，并通过Google Cloud对外租赁，是摆脱英伟达依赖的代表路径。",
+    rep:"TPU v5p / v6 Trillium", region:"美国", note:"自研ASIC路线标杆，软硬件全栈自主" },
+  { id:"ascend", name:"华为昇腾 Ascend", cat:"chip", sub:"国产AI芯片龙头",
+    desc:"国产AI算力核心，配套CANN软件栈与昇腾云，支撑盘古及大量国产大模型训练，是国产替代的中坚力量。",
+    rep:"昇腾 910B / 910C · CANN", region:"中国", note:"国产替代核心，自主软硬件生态建设者" },
+  { id:"cambricon", name:"寒武纪 / 海光等", cat:"chip", sub:"国产AI芯片",
+    desc:"A股AI芯片代表厂商。寒武纪思元系列、海光DCU，以及壁仞、摩尔线程、燧原等国产GPU力量，共同推进国产算力生态建设。",
+    rep:"思元590 · 海光DCU · 国产GPU", region:"中国", note:"资本市场AI芯片代表，生态处于成长期" },
+  { id:"inference_chip", name:"推理芯片新势力", cat:"chip", sub:"专用加速芯片",
+    desc:"以Groq LPU、Cerebras晶圆级引擎、SambaNova为代表的专用推理/训练芯片，通过架构创新挑战GPU的通用范式。",
+    rep:"Groq LPU · Cerebras WSE · SambaNova", region:"美国等", note:"专用架构加速推理，差异化竞争" },
+  { id:"tsmc", name:"台积电 TSMC", cat:"chip", sub:"晶圆代工",
+    desc:"全球先进制程代工龙头，AI芯片制造命脉。3nm/5nm制程与CoWoS先进封装产能，是英伟达、AMD、谷歌等厂商共同的瓶颈。",
+    rep:"3nm / 5nm 制程 · CoWoS 封装", region:"中国台湾", note:"先进制程近乎垄断，AI芯片产能命门" },
+  { id:"hbm", name:"HBM 高带宽内存", cat:"chip", sub:"存储·带宽",
+    desc:"高带宽内存是大模型训练的带宽命脉，由SK海力士、三星、美光三家主导，先进制程HBM长期供不应求。",
+    rep:"HBM3E / HBM4（SK海力士/三星/美光）", region:"韩国/美国", note:"训练带宽瓶颈突破口，产能持续紧俏" },
+  { id:"asml", name:"ASML 光刻机", cat:"chip", sub:"半导体设备",
+    desc:"EUV极紫外光刻机的唯一供应商，位于半导体产业链最上游，是先进制程能否推进的关键卡点，也是地缘管制焦点。",
+    rep:"EUV / High-NA EUV 光刻机", region:"荷兰", note:"先进制程唯一设备来源，产业链最上游" },
+
+  // ---------- 云·算力平台 ----------
+  { id:"azure", name:"微软 Azure", cat:"cloud", sub:"OpenAI独家云",
+    desc:"微软智能云，OpenAI的独家算力与商业化伙伴。Azure OpenAI Service面向企业交付模型能力，Copilot全家桶推动AI落地办公与开发场景。",
+    rep:"Azure OpenAI Service · Copilot", region:"美国", note:"重注OpenAI，企业AI云领先" },
+  { id:"aws", name:"亚马逊 AWS", cat:"cloud", sub:"云计算龙头",
+    desc:"全球云市场份额第一。Bedrock聚合多家模型，自研Trainium/Inferentia芯片以降本，并重金投资Anthropic形成对冲。",
+    rep:"Bedrock · Trainium / Inferentia", region:"美国", note:"云市场份额第一，投资Anthropic对冲" },
+  { id:"gcp", name:"谷歌云 Google Cloud", cat:"cloud", sub:"全栈自研",
+    desc:"依托自研TPU与Gemini模型形成软硬件全栈能力，Vertex AI提供一站式模型开发与部署，数据与AI能力突出。",
+    rep:"Vertex AI · TPU 算力", region:"美国", note:"TPU+Gemini+云全栈自研，护城河深" },
+  { id:"coreweave", name:"CoreWeave 等 Neocloud", cat:"cloud", sub:"GPU专用云",
+    desc:"新一代GPU专用云（Neocloud）代表，专注AI算力集群出租，深度绑定英伟达生态，承接OpenAI等大客户的溢出算力需求。",
+    rep:"GPU集群租赁 · 弹性算力", region:"美国", note:"英伟达生态新贵，AI算力出租增长迅猛" },
+  { id:"aliyun", name:"阿里云", cat:"cloud", sub:"中国云 + 通义",
+    desc:"国内公有云市场第一。自研通义千问并大规模开源，PAI平台与百炼（MaaS）构成完整的模型服务栈。",
+    rep:"通义千问 · PAI · 百炼", region:"中国", note:"国内云市场第一，开源+MaaS领先" },
+  { id:"volcano", name:"火山引擎", cat:"cloud", sub:"字节算力云",
+    desc:"字节跳动的云与AI基建，承载豆包大模型。方舟平台以低价API走量，凭借字节流量与算力储备快速崛起。",
+    rep:"豆包大模型 · 方舟平台", region:"中国", note:"字节AI基建，API价格战主力" },
+  { id:"cncloud", name:"华为云 / 腾讯云 / 百度云", cat:"cloud", sub:"国内云厂商",
+    desc:"华为云（盘古+昇腾）、腾讯云（混元）、百度智能云（文心+千帆）分别绑定自研大模型，围绕MaaS与行业大模型展开竞争。",
+    rep:"盘古 · 混元 · 文心千帆", region:"中国", note:"各自绑定自研大模型，MaaS生态竞争" },
+
+  // ---------- 基础大模型 ----------
+  { id:"openai", name:"OpenAI", cat:"model", sub:"通用大模型领军",
+    desc:"生成式AI浪潮的引爆者。ChatGPT开启大众化AI时代，GPT系列与o系列推理模型持续定义闭源SOTA标杆，与微软深度绑定。",
+    rep:"GPT-4o / o 系列 · ChatGPT · Sora", region:"美国", note:"引爆生成式AI，闭源SOTA标杆" },
+  { id:"anthropic", name:"Anthropic", cat:"model", sub:"安全对齐派",
+    desc:"由OpenAI前成员创立，主打AI安全与对齐研究。Claude在编程与长文本上口碑领先，提出MCP协议，获亚马逊与谷歌共同投资。",
+    rep:"Claude 3.5 / 3.7 Sonnet", region:"美国", note:"编程口碑领先，MCP协议提出者" },
+  { id:"gemini", name:"Google DeepMind", cat:"model", sub:"多模态全能",
+    desc:"谷歌AI研究与模型主体。Gemini多模态能力全面，背靠TPU算力与谷歌数据资产，科研（AlphaFold等）与工程实力兼备。",
+    rep:"Gemini 2.x · AlphaFold", region:"美国", note:"全栈自研，多模态与科研双强" },
+  { id:"llama", name:"Meta Llama", cat:"model", sub:"开源模型旗手",
+    desc:"Meta的开源大模型系列，是全球开源生态的基石，极大推动了本地部署、二次开发与学术研究的繁荣。",
+    rep:"Llama 3 / 4 系列", region:"美国", note:"开源生态基石，带动本地化部署" },
+  { id:"xai", name:"xAI Grok", cat:"model", sub:"马斯克系",
+    desc:"马斯克创立，绑定X平台实时数据，建设Colossus超大规模GPU集群，以激进的算力投入快速追赶第一梯队。",
+    rep:"Grok 系列 · Colossus 集群", region:"美国", note:"绑定X数据，算力投入激进" },
+  { id:"qwen", name:"阿里通义千问 Qwen", cat:"model", sub:"开源全尺寸",
+    desc:"阿里自研大模型。全尺寸开源策略使其成为全球下载量与衍生模型最多的开源系列之一，生态极为繁荣。",
+    rep:"Qwen2.5 / Qwen3 系列", region:"中国", note:"全球开源生态领先，模型尺寸最全" },
+  { id:"deepseek", name:"深度求索 DeepSeek", cat:"model", sub:"高效开源黑马",
+    desc:"以极致工程效率著称。DeepSeek-V3/R1以远低于同行的成本实现顶尖性能并开源，在全球引发强烈关注与训练范式讨论。",
+    rep:"DeepSeek-V3 / R1", region:"中国", note:"低成本高性能，推理模型开源标杆" },
+  { id:"doubao", name:"字节豆包 Doubao", cat:"model", sub:"C端流量 + 低价",
+    desc:"字节跳动自研模型（Seed团队）。依托巨大C端流量与低价API策略快速扩张，是国内API价格战的主要发起者。",
+    rep:"豆包 / Seed 系列", region:"中国", note:"C端日活领先，API价格战发起者" },
+  { id:"zhipu", name:"智谱 Zhipu", cat:"model", sub:"清华系",
+    desc:"具清华技术背景的大模型公司。GLM系列在ToB/ToG市场生态扎实，被业界称为“大模型第一股”。",
+    rep:"GLM 系列", region:"中国", note:"清华系，ToB/ToG 生态扎实" },
+  { id:"moonshot", name:"月之暗面 Moonshot", cat:"model", sub:"长文本 Kimi",
+    desc:"以超长上下文能力起家，C端产品Kimi一度成为现象级应用，是国内大模型“六小龙”代表之一。",
+    rep:"Kimi（Moonshot）", region:"中国", note:"长上下文起家，C端明星产品" },
+  { id:"cn_model", name:"文心 / 混元 / MiniMax 等", cat:"model", sub:"大厂 + 独角兽",
+    desc:"百度文心（ERNIE）、腾讯混元，以及MiniMax、阶跃星辰、百川、零一万物等独角兽，共同构成“百模大战”格局。",
+    rep:"文心 · 混元 · MiniMax · 阶跃 · 百川", region:"中国", note:"大厂自研 + 创业公司并进" },
+
+  // ---------- 框架·工具链 ----------
+  { id:"pytorch", name:"PyTorch", cat:"infra", sub:"训练框架霸主",
+    desc:"由Meta主导、现归Linux基金会治理的深度学习框架，是科研与工业界模型训练的事实标准，生态最为活跃。",
+    rep:"PyTorch · TorchDynamo", region:"美国", note:"训练框架事实标准，生态最活跃" },
+  { id:"cuda", name:"CUDA 加速生态", cat:"infra", sub:"NVIDIA软件护城河",
+    desc:"英伟达的并行计算平台与配套库（cuDNN/TensorRT），将硬件优势转化为最深的软件壁垒，是竞争者最难逾越的一环。",
+    rep:"CUDA · cuDNN · TensorRT", region:"美国", note:"绑定英伟达硬件的最深软件壁垒" },
+  { id:"huggingface", name:"Hugging Face", cat:"infra", sub:"模型社区",
+    desc:"被称为“AI界的GitHub”。Transformers库、模型Hub与数据集平台，构成开源模型分发与协作的中枢。",
+    rep:"Transformers · Hub · Datasets", region:"美国", note:"开源模型分发中枢，社区中心" },
+  { id:"vllm", name:"推理引擎", cat:"infra", sub:"vLLM / TRT-LLM / SGLang",
+    desc:"面向大模型服务的高性能推理引擎。通过PagedAttention、连续批处理等技术大幅提升吞吐、降低单位推理成本。",
+    rep:"vLLM · TensorRT-LLM · SGLang", region:"开源/美国", note:"高吞吐低延迟推理，部署降本关键" },
+  { id:"langchain", name:"应用编排框架", cat:"infra", sub:"LangChain / Dify",
+    desc:"连接模型与应用的开发脚手架，提供RAG、工具调用与Agent编排能力。Dify等低代码平台进一步降低落地门槛。",
+    rep:"LangChain · LlamaIndex · Dify", region:"美国/中国", note:"RAG与Agent开发脚手架" },
+  { id:"vectordb", name:"向量数据库", cat:"infra", sub:"检索·记忆底座",
+    desc:"存储与检索向量嵌入的数据库，是RAG检索增强与Agent长期记忆的底层基础设施。",
+    rep:"Milvus · Pinecone · Weaviate · Chroma", region:"全球", note:"RAG检索底座，长期记忆存储" },
+  { id:"mcp", name:"MCP / Agent 协议", cat:"infra", sub:"模型上下文协议",
+    desc:"Anthropic提出的Model Context Protocol，为Agent连接外部工具与数据提供标准接口，生态快速扩张，被视为Agent时代的关键基建。",
+    rep:"MCP · Function Calling", region:"美国", note:"Agent连接工具的标准接口" },
+  { id:"cn_framework", name:"飞桨 / 昇思", cat:"infra", sub:"国产深度学习框架",
+    desc:"百度飞桨（PaddlePaddle）与华为昇思（MindSpore），与国产芯片深度协同，构建自主可控的软硬件栈。",
+    rep:"PaddlePaddle · MindSpore", region:"中国", note:"国产软硬件协同栈" },
+
+  // ---------- 应用·Agent ----------
+  { id:"chatgpt", name:"通用对话助手", cat:"app", sub:"ChatGPT 类",
+    desc:"以ChatGPT为代表的通用对话入口，是月活规模最大的AI应用形态，也是模型能力面向大众的第一触点。",
+    rep:"ChatGPT · Claude · Gemini App", region:"全球", note:"通用C端入口，月活规模最大" },
+  { id:"coding_ai", name:"AI 编程", cat:"app", sub:"Cursor / Copilot / Devin",
+    desc:"AI辅助与自主编程是当前落地最成熟、付费意愿最高的场景，从代码补全（Copilot）到AI原生IDE（Cursor）再到自主Agent（Devin）持续演进。",
+    rep:"Cursor · GitHub Copilot · Devin", region:"全球", note:"落地最成熟场景，提效显著" },
+  { id:"ai_search", name:"AI 搜索", cat:"app", sub:"Perplexity 类",
+    desc:"以对话式、带引用来源的答案重塑信息获取入口，正在挑战传统搜索引擎的交互形态与商业模式。",
+    rep:"Perplexity · 秘塔 · 天工", region:"全球", note:"重塑信息获取入口" },
+  { id:"image_video", name:"图像·视频生成", cat:"app", sub:"Midjourney / Sora / 可灵",
+    desc:"生成式内容创作工具。图像生成已高度成熟，视频生成快速突破，其中中国的可灵、即梦等产品在全球视频赛道表现亮眼。",
+    rep:"Midjourney · Sora · 可灵 · 即梦", region:"全球", note:"内容创作生产力，中国视频模型领先" },
+  { id:"copilot_office", name:"办公·企业 Agent", cat:"app", sub:"Copilot / Notion",
+    desc:"嵌入办公与业务流程的AI助手，是ToB变现的主力方向，正从“副驾驶”向可自主执行任务的Agent演进。",
+    rep:"M365 Copilot · Notion AI · 飞书/钉钉AI", region:"全球", note:"嵌入工作流，ToB变现主力" },
+  { id:"cn_app", name:"国产 C 端应用", cat:"app", sub:"豆包 / Kimi / 元宝",
+    desc:"字节豆包、月之暗面Kimi、腾讯元宝、百度文小言等，围绕C端流量以免费策略激烈争夺用户入口。",
+    rep:"豆包 · Kimi · 元宝 · 文小言", region:"中国", note:"大厂与创业公司流量争夺" },
+
+  // ---------- 数据·资本·政策 ----------
+  { id:"data_label", name:"数据·标注", cat:"eco", sub:"语料·数据服务",
+    desc:"高质量数据是模型能力上限的决定因素。Scale AI等数据服务商、Common Crawl等公开语料，以及日益稀缺的高质量与合规数据构成关键要素。",
+    rep:"Scale AI · Common Crawl · 高质量语料", region:"全球", note:"模型能力上限的决定因素" },
+  { id:"capital", name:"资本·投资", cat:"eco", sub:"VC / 巨头 / 主权基金",
+    desc:"AI是资本密集型的军备竞赛。红杉、a16z等VC，微软/谷歌/亚马逊等产业巨头，以及软银与中东主权基金，持续为行业注入巨额资金。",
+    rep:"红杉 · a16z · 软银 · 主权基金", region:"全球", note:"AI军备竞赛的燃料，推高估值" },
+  { id:"policy", name:"政策·监管", cat:"eco", sub:"出口管制 / AI法案",
+    desc:"技术与地缘博弈的焦点。美国AI芯片出口管制、欧盟AI法案、中国生成式AI服务管理办法等，共同界定合规与安全边界。",
+    rep:"芯片出口管制 · EU AI Act · 生成式AI办法", region:"全球", note:"地缘博弈焦点，界定合规边界" },
+  { id:"academia", name:"学术·研究", cat:"eco", sub:"论文 / 顶会 / 高校",
+    desc:"技术源头与人才摇篮。Transformer论文奠定基础，NeurIPS/ICML等顶会与斯坦福、清华等高校持续输出前沿突破与核心人才。",
+    rep:"Transformer(2017) · NeurIPS/ICML · 高校", region:"全球", note:"技术源头，人才输送主渠道" },
+  { id:"opensource", name:"开源生态", cat:"eco", sub:"社区 / 协议",
+    desc:"开源大幅降低创新门槛。GitHub协作、Apache/MIT等许可，以及大量开源模型权重推动技术快速扩散，中国厂商的开源策略尤为积极。",
+    rep:"GitHub · 开源许可 · 开源权重", region:"全球", note:"降低创新门槛，中国开源策略领先" },
+];
+
+const allLinks = [
+  // ===== supply 供应链（硬件上游 → 下游） =====
+  { source:"asml",  target:"tsmc",       type:"supply", label:"光刻设备" },
+  { source:"tsmc",  target:"nvidia",     type:"supply", label:"晶圆代工" },
+  { source:"tsmc",  target:"amd",        type:"supply", label:"晶圆代工" },
+  { source:"tsmc",  target:"google_tpu", type:"supply", label:"代工制造" },
+  { source:"hbm",   target:"nvidia",     type:"supply", label:"HBM供货" },
+  { source:"hbm",   target:"amd",        type:"supply", label:"HBM供货" },
+
+  // ===== compute 算力支撑（芯片 → 云，云 → 模型） =====
+  { source:"nvidia",     target:"azure",     type:"compute", label:"GPU供货" },
+  { source:"nvidia",     target:"aws",       type:"compute", label:"GPU供货" },
+  { source:"nvidia",     target:"gcp",       type:"compute", label:"GPU供货" },
+  { source:"nvidia",     target:"coreweave", type:"compute", label:"GPU供货" },
+  { source:"nvidia",     target:"aliyun",    type:"compute", label:"GPU供货" },
+  { source:"nvidia",     target:"xai",       type:"compute", label:"超算集群" },
+  { source:"amd",        target:"azure",     type:"compute", label:"GPU供货" },
+  { source:"google_tpu", target:"gcp",       type:"compute", label:"自研算力" },
+  { source:"ascend",     target:"cncloud",   type:"compute", label:"昇腾算力" },
+  { source:"cambricon",  target:"cncloud",   type:"compute", label:"国产算力" },
+  { source:"inference_chip", target:"vllm",  type:"compute", label:"推理加速" },
+  { source:"azure",      target:"openai",    type:"compute", label:"独家算力" },
+  { source:"aws",        target:"anthropic", type:"compute", label:"算力供给" },
+  { source:"gcp",        target:"gemini",    type:"compute", label:"TPU算力" },
+  { source:"coreweave",  target:"openai",    type:"compute", label:"溢出算力" },
+  { source:"aliyun",     target:"qwen",      type:"compute", label:"算力供给" },
+  { source:"volcano",    target:"doubao",    type:"compute", label:"算力供给" },
+  { source:"cncloud",    target:"cn_model",  type:"compute", label:"算力供给" },
+
+  // ===== invest 投资·资本 =====
+  { source:"azure",   target:"openai",    type:"invest", label:"重注投资" },
+  { source:"aws",     target:"anthropic", type:"invest", label:"战略投资" },
+  { source:"gcp",     target:"anthropic", type:"invest", label:"参与投资" },
+  { source:"nvidia",  target:"coreweave", type:"invest", label:"战略投资" },
+  { source:"capital", target:"openai",    type:"invest", label:"巨额融资" },
+  { source:"capital", target:"anthropic", type:"invest", label:"融资" },
+  { source:"capital", target:"xai",       type:"invest", label:"融资" },
+  { source:"capital", target:"cn_model",  type:"invest", label:"融资" },
+  { source:"capital", target:"moonshot",  type:"invest", label:"融资" },
+
+  // ===== tech 技术依赖 =====
+  { source:"cuda",        target:"nvidia",         type:"tech", label:"硬件绑定" },
+  { source:"cuda",        target:"pytorch",        type:"tech", label:"底层加速" },
+  { source:"pytorch",     target:"openai",         type:"tech", label:"训练框架" },
+  { source:"pytorch",     target:"llama",          type:"tech", label:"训练框架" },
+  { source:"pytorch",     target:"qwen",           type:"tech", label:"训练框架" },
+  { source:"huggingface", target:"llama",          type:"tech", label:"模型分发" },
+  { source:"huggingface", target:"qwen",           type:"tech", label:"模型分发" },
+  { source:"huggingface", target:"deepseek",       type:"tech", label:"模型分发" },
+  { source:"anthropic",   target:"mcp",            type:"tech", label:"提出协议" },
+  { source:"vectordb",    target:"langchain",      type:"tech", label:"检索底座" },
+  { source:"langchain",   target:"coding_ai",      type:"tech", label:"编排" },
+  { source:"langchain",   target:"copilot_office", type:"tech", label:"编排" },
+  { source:"vllm",        target:"cncloud",        type:"tech", label:"推理部署" },
+  { source:"vllm",        target:"copilot_office", type:"tech", label:"推理服务" },
+  { source:"mcp",         target:"coding_ai",      type:"tech", label:"工具调用" },
+  { source:"mcp",         target:"copilot_office", type:"tech", label:"工具调用" },
+  { source:"cn_framework",target:"cn_model",       type:"tech", label:"国产栈" },
+  { source:"cn_framework",target:"ascend",         type:"tech", label:"软硬协同" },
+  { source:"openai",      target:"chatgpt",        type:"tech", label:"模型能力" },
+  { source:"openai",      target:"coding_ai",      type:"tech", label:"API能力" },
+  { source:"openai",      target:"image_video",    type:"tech", label:"Sora" },
+  { source:"anthropic",   target:"coding_ai",      type:"tech", label:"Claude编程" },
+  { source:"gemini",      target:"chatgpt",        type:"tech", label:"Gemini App" },
+  { source:"qwen",        target:"cn_app",         type:"tech", label:"模型能力" },
+  { source:"deepseek",    target:"cn_app",         type:"tech", label:"模型能力" },
+  { source:"doubao",      target:"cn_app",         type:"tech", label:"模型能力" },
+  { source:"doubao",      target:"image_video",    type:"tech", label:"即梦" },
+  { source:"moonshot",    target:"cn_app",         type:"tech", label:"Kimi" },
+  { source:"vectordb",    target:"ai_search",      type:"tech", label:"检索增强" },
+  { source:"zhipu",       target:"cn_app",         type:"tech", label:"GLM能力" },
+  { source:"xai",         target:"chatgpt",        type:"tech", label:"Grok" },
+
+  // ===== data 数据供给 =====
+  { source:"data_label", target:"openai",      type:"data", label:"高质量数据" },
+  { source:"data_label", target:"anthropic",   type:"data", label:"数据标注" },
+  { source:"data_label", target:"llama",       type:"data", label:"训练语料" },
+  { source:"opensource", target:"llama",       type:"data", label:"开源生态" },
+  { source:"opensource", target:"qwen",        type:"data", label:"开源生态" },
+  { source:"opensource", target:"deepseek",    type:"data", label:"开源生态" },
+  { source:"opensource", target:"huggingface", type:"data", label:"社区协作" },
+  { source:"academia",   target:"openai",      type:"data", label:"人才/论文" },
+  { source:"academia",   target:"gemini",      type:"data", label:"科研成果" },
+  { source:"academia",   target:"zhipu",       type:"data", label:"清华系" },
+  { source:"academia",   target:"pytorch",     type:"data", label:"科研共建" },
+
+  // ===== govern 生态·治理 =====
+  { source:"policy", target:"nvidia",   type:"govern", label:"出口管制" },
+  { source:"policy", target:"ascend",   type:"govern", label:"国产替代" },
+  { source:"policy", target:"openai",   type:"govern", label:"安全监管" },
+  { source:"policy", target:"cn_model", type:"govern", label:"备案管理" },
+  { source:"policy", target:"asml",     type:"govern", label:"设备管制" },
+];
+
+const icons = {
+  nvidia:"🟩", amd:"🔺", google_tpu:"🔷", ascend:"🟥", cambricon:"🧮", inference_chip:"⚡", tsmc:"🏭", hbm:"💾", asml:"🔬",
+  azure:"🟦", aws:"🟧", gcp:"🌈", coreweave:"🖥", aliyun:"🟠", volcano:"🌋", cncloud:"☁",
+  openai:"🤖", anthropic:"📜", gemini:"♊", llama:"🦙", xai:"✖", qwen:"🐧", deepseek:"🐳", doubao:"🫘", zhipu:"🧬", moonshot:"🌙", cn_model:"🀄",
+  pytorch:"🔥", cuda:"🧰", huggingface:"🤗", vllm:"🚀", langchain:"🔗", vectordb:"🗂", mcp:"🔌", cn_framework:"🧱",
+  chatgpt:"💬", coding_ai:"👨‍💻", ai_search:"🔍", image_video:"🎨", copilot_office:"📊", cn_app:"📱",
+  data_label:"🏷", capital:"💰", policy:"⚖", academia:"🎓", opensource:"🌍",
+};
+
+// ==========================================================
+// THEME TOGGLE
+// ==========================================================
+(function(){
+  const saved = localStorage.getItem("ai-theme") || "dark";
+  document.documentElement.setAttribute("data-theme", saved);
+  updateThemeBtn(saved);
+  document.getElementById("theme-btn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("ai-theme", next);
+    updateThemeBtn(next);
+  });
+  function updateThemeBtn(t) {
+    document.getElementById("theme-btn").textContent = t === "dark" ? "🌙 暗色模式" : "☀ 亮色模式";
+  }
+})();
+
+// ==========================================================
+// SHARED: Build connection lookup
+// ==========================================================
+const nMap = new Map(allNodes.map(n => [n.id, n]));
+function buildConnMap() {
+  const m = new Map();
+  allNodes.forEach(n => m.set(n.id, new Set()));
+  allLinks.forEach(l => {
+    const s = typeof l.source==="string"?l.source:l.source.id;
+    const t = typeof l.target==="string"?l.target:l.target.id;
+    m.get(s)?.add(t); m.get(t)?.add(s);
+  });
+  return m;
+}
+const connMap = buildConnMap();
+
+// ==========================================================
+// SHARED: Detail Panel
+// ==========================================================
+function showDetailPanel(node) {
+  const panel = document.getElementById("detail-panel");
+  panel.classList.add("visible");
+  const cc = catColors[node.cat] || "#888";
+  const iconEl = document.getElementById("dp-icon");
+  iconEl.textContent = icons[node.id] || "●";
+  iconEl.style.background = cc + "26";
+  document.getElementById("dp-name").textContent = node.name;
+  document.getElementById("dp-sub").textContent = node.sub;
+  document.getElementById("dp-desc").textContent = node.desc;
+  const badge = document.getElementById("dp-badge");
+  badge.textContent = catNames[node.cat] || node.cat;
+  badge.style.background = cc + "26";
+  badge.style.color = cc;
+
+  const infoDiv = document.getElementById("dp-info-rows");
+  infoDiv.style.display = "block";
+  infoDiv.innerHTML =
+    '<div class="dp-info-row"><span class="dp-info-label">代表</span><span class="dp-info-value">' + (node.rep || "—") + '</span></div>' +
+    '<div class="dp-info-row"><span class="dp-info-label">地区</span><span class="dp-info-value">' + (node.region || "—") + '</span></div>' +
+    '<div class="dp-info-row"><span class="dp-info-label">关键地位</span><span class="dp-info-value">' + (node.note || "—") + '</span></div>';
+
+  const connDiv = document.getElementById("dp-connections");
+  connDiv.innerHTML = "";
+  const conns = [];
+  allLinks.forEach(l => {
+    const s = typeof l.source==="string"?l.source:l.source.id;
+    const t = typeof l.target==="string"?l.target:l.target.id;
+    let target = null;
+    if (s === node.id) target = nMap.get(t);
+    if (t === node.id) target = nMap.get(s);
+    if (target) {
+      conns.push({ target, label: l.label, type: typeNames[l.type] || l.type, color: markerColors[l.type] });
+    }
+  });
+  const grouped = new Map();
+  conns.forEach(c => {
+    if (!grouped.has(c.target.id)) grouped.set(c.target.id, []);
+    grouped.get(c.target.id).push(c);
+  });
+  grouped.forEach((items) => {
+    const el = document.createElement("div");
+    el.className = "dp-conn-item";
+    const targetNode = items[0].target;
+    const labels = items.map(c =>
+      '<span class="dp-conn-label" style="color:' + c.color + ';border-left:2px solid ' + c.color + '">' + c.type + '：' + c.label + '</span>'
+    ).join("");
+    el.innerHTML = '<span class="dp-conn-dir">↔</span><span class="dp-conn-target">' + targetNode.name + '</span>' + labels;
+    connDiv.appendChild(el);
+  });
+}
+function hideDetailPanel() {
+  document.getElementById("detail-panel").classList.remove("visible");
+}
+document.getElementById("dp-close").addEventListener("click", hideDetailPanel);
+
+// ==========================================================
+// VIEW 1: FORCE GRAPH — 六类产业主体关系网络
+// @author wangxin49245
+// ==========================================================
+let graphState = null;
+
+function initForceGraph() {
+  const container = document.getElementById("view-graph");
+  const tooltip = document.getElementById("tooltip");
+  const W = container.clientWidth;
+  const H = container.clientHeight;
+
+  d3.select(container).selectAll("svg").remove();
+  const svg = d3.select(container).append("svg").attr("viewBox",[0,0,W,H]);
+  const defs = svg.append("defs");
+
+  // glow filters — 每类产业一个
+  Object.keys(catColors).forEach(cat => {
+    const f = defs.append("filter").attr("id","glow-"+cat).attr("x","-50%").attr("y","-50%").attr("width","200%").attr("height","200%");
+    f.append("feGaussianBlur").attr("stdDeviation","3").attr("result","blur");
+    f.append("feFlood").attr("flood-color",catGlow[cat]).attr("flood-opacity","0.6").attr("result","color");
+    f.append("feComposite").attr("in","color").attr("in2","blur").attr("operator","in").attr("result","glow");
+    const mg = f.append("feMerge"); mg.append("feMergeNode").attr("in","glow"); mg.append("feMergeNode").attr("in","SourceGraphic");
+  });
+
+  // Arrow markers
+  Object.entries(markerColors).forEach(([type,color])=>{
+    defs.append("marker").attr("id","arrow-"+type).attr("viewBox","0 0 10 7")
+      .attr("refX",24).attr("refY",3.5).attr("markerWidth",6).attr("markerHeight",4).attr("orient","auto-start-reverse")
+      .append("path").attr("d","M 0 0 L 10 3.5 L 0 7 Z").attr("fill",color).attr("opacity",0.7);
+  });
+
+  const gRoot = svg.append("g");
+  const zoom = d3.zoom().scaleExtent([0.15,3]).on("zoom", ev => gRoot.attr("transform", ev.transform));
+  svg.call(zoom);
+
+  const nodes = allNodes.map(n=>({...n}));
+  const links = allLinks.map(l=>({...l, source:l.source, target:l.target}));
+
+  // 核心层（芯片/云/模型）节点更大
+  const isCore = d => d.cat==="chip" || d.cat==="cloud" || d.cat==="model";
+
+  const sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d=>d.id).distance(d=>{
+      if(d.type==="govern") return 300;
+      if(d.type==="invest") return 240;
+      if(d.type==="data") return 220;
+      if(d.type==="tech") return 210;
+      if(d.type==="supply") return 200;
+      return 190;
+    }))
+    .force("charge", d3.forceManyBody().strength(-1100))
+    .force("center", d3.forceCenter(W/2,H/2))
+    .force("collision", d3.forceCollide().radius(d=>isCore(d)?58:50))
+    .force("x", d3.forceX(W/2).strength(0.02))
+    .force("y", d3.forceY(H/2).strength(0.02));
+
+  // Links
+  const linkG = gRoot.append("g").attr("class","links");
+  const linkEls = linkG.selectAll("g").data(links).join("g").attr("class","link-group");
+  linkEls.append("line").attr("class","link-line")
+    .attr("stroke",d=>markerColors[d.type]).attr("stroke-width",1.5).attr("stroke-opacity",0.35)
+    .attr("stroke-dasharray",d=>d.type==="govern"?"6,4":d.type==="data"?"4,3":d.type==="invest"?"2,3":null)
+    .attr("marker-end",d=>"url(#arrow-"+d.type+")");
+  linkEls.append("text").attr("class","edge-label").text(d=>d.label).attr("dy",-8);
+
+  // Nodes
+  const nodeG = gRoot.append("g").attr("class","nodes");
+  const nodeEls = nodeG.selectAll("g").data(nodes).join("g").attr("class","node")
+    .call(d3.drag()
+      .on("start",(ev,d)=>{ if(!ev.active)sim.alphaTarget(0.3).restart(); d.fx=d.x; d.fy=d.y; })
+      .on("drag",(ev,d)=>{ d.fx=ev.x; d.fy=ev.y; })
+      .on("end",(ev,d)=>{ if(!ev.active)sim.alphaTarget(0); d.fx=null; d.fy=null; })
+    );
+
+  nodeEls.append("circle").attr("class","node-circle")
+    .attr("r",d=>isCore(d)?23:18)
+    .attr("fill",d=>catColors[d.cat])
+    .attr("fill-opacity",0.92)
+    .attr("filter",d=>"url(#glow-"+d.cat+")")
+    .attr("stroke",d=>catColors[d.cat])
+    .attr("stroke-width",1.5).attr("stroke-opacity",0.55)
+    .style("cursor","pointer");
+
+  nodeEls.attr("opacity", 0)
+    .transition().duration(600).delay((d,i)=>i*20)
+    .attr("opacity", 1);
+
+  const nodeLabels = nodeEls.append("g").attr("class","node-labels");
+  nodeLabels.append("text").attr("text-anchor","middle").attr("dy",5).attr("fill","#fff").attr("pointer-events","none")
+    .attr("font-size",d=>isCore(d)?15:13)
+    .text(d=>icons[d.id]||"●");
+  nodeLabels.append("text").attr("text-anchor","middle").attr("dy",d=>isCore(d)?41:35)
+    .attr("fill","var(--text-primary)").attr("font-size",13).attr("font-weight",700).attr("pointer-events","none")
+    .text(d=>d.name);
+  nodeLabels.append("text").attr("text-anchor","middle").attr("dy",d=>isCore(d)?56:48)
+    .attr("fill","var(--text-secondary)").attr("font-size",11).attr("font-weight",500).attr("pointer-events","none")
+    .text(d=>d.sub);
+
+  // ---- SELECTION STATE ----
+  let selectedId = null;
+  const connectedSet = new Set();
+  let searchQuery = "";
+
+  function applySelection(nodeId) {
+    selectedId = nodeId;
+    connectedSet.clear();
+    if (nodeId) {
+      const conn = connMap.get(nodeId) || new Set();
+      conn.forEach(id => connectedSet.add(id));
+    }
+
+    linkEls.selectAll(".link-line").each(function(l){
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      const el = d3.select(this);
+      el.classed("link-selected-flow", false);
+      if (!nodeId) {
+        el.attr("stroke-opacity",0.35).attr("stroke-width",1.5);
+      } else if (s===nodeId || t===nodeId) {
+        el.attr("stroke-opacity",0.95).attr("stroke-width",3.5);
+        el.classed("link-selected-flow", true);
+      } else if (connectedSet.has(s) || connectedSet.has(t)) {
+        el.attr("stroke-opacity",0.5).attr("stroke-width",2);
+      } else {
+        el.attr("stroke-opacity",0.06).attr("stroke-width",1);
+      }
+    });
+
+    linkEls.selectAll(".edge-label").each(function(l){
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      const el = d3.select(this);
+      if (!nodeId) { el.attr("opacity",0.85).attr("font-weight","500").attr("font-size","12px").attr("fill","var(--text-secondary)"); }
+      else if (s===nodeId || t===nodeId) { el.attr("opacity",1).attr("fill","var(--text-primary)").attr("font-weight","bold").attr("font-size","14px"); }
+      else { el.attr("opacity",0.1).attr("font-weight","normal").attr("font-size","12px"); }
+    });
+
+    nodeEls.selectAll("circle").attr("opacity", n => {
+      if (!nodeId) return 1;
+      if (n.id===nodeId) return 1;
+      if (connectedSet.has(n.id)) return 0.85;
+      return 0.15;
+    }).attr("stroke-width", n => {
+      if (n.id===nodeId) return 4;
+      if (connectedSet.has(n.id)) return 2;
+      return 1.5;
+    });
+    nodeLabels.attr("opacity", n => {
+      if (!nodeId) return 1;
+      if (n.id===nodeId || connectedSet.has(n.id)) return 1;
+      return 0.15;
+    });
+  }
+
+  // ---- SEARCH ----
+  function applySearch() {
+    const countEl = document.getElementById("search-count");
+    if (!searchQuery) {
+      countEl.textContent = "";
+      applySelection(selectedId);
+      return;
+    }
+    const matches = new Set();
+    allNodes.forEach(n => {
+      if (n.name.toLowerCase().includes(searchQuery) ||
+          n.sub.toLowerCase().includes(searchQuery) ||
+          n.desc.toLowerCase().includes(searchQuery) ||
+          (n.rep||"").toLowerCase().includes(searchQuery)) {
+        matches.add(n.id);
+      }
+    });
+    countEl.textContent = matches.size + " 个匹配";
+
+    nodeEls.selectAll("circle").attr("opacity", n => matches.has(n.id) ? 1 : 0.1)
+      .attr("stroke-width", n => matches.has(n.id) ? 3 : 1.5);
+    nodeLabels.attr("opacity", n => matches.has(n.id) ? 1 : 0.1);
+
+    linkEls.selectAll(".link-line").attr("stroke-opacity", l => {
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      if (matches.has(s) && matches.has(t)) return 0.8;
+      if (matches.has(s) || matches.has(t)) return 0.4;
+      return 0.05;
+    }).attr("stroke-width", l => {
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      if (matches.has(s) && matches.has(t)) return 2.5;
+      if (matches.has(s) || matches.has(t)) return 1.5;
+      return 0.8;
+    });
+
+    linkEls.selectAll(".edge-label").attr("opacity", l => {
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      if (matches.has(s) && matches.has(t)) return 1;
+      if (matches.has(s) || matches.has(t)) return 0.5;
+      return 0.05;
+    });
+  }
+
+  const searchInput = document.getElementById("node-search");
+  searchInput.addEventListener("input", () => {
+    searchQuery = searchInput.value.trim().toLowerCase();
+    applySearch();
+  });
+
+  nodeEls.on("click", (ev,d) => {
+    ev.stopPropagation();
+    if (selectedId === d.id) {
+      applySelection(null);
+      hideDetailPanel();
+    } else {
+      applySelection(d.id);
+      showDetailPanel(d);
+      if (searchQuery) {
+        searchInput.value = "";
+        searchQuery = "";
+        document.getElementById("search-count").textContent = "";
+      }
+    }
+  });
+
+  svg.on("click", () => { applySelection(null); hideDetailPanel(); });
+
+  nodeEls.on("mouseenter", (ev,d)=>{
+    tooltip.style.opacity=1;
+    tooltip.innerHTML='<div class="name">'+d.name+'</div><div class="category">'+catNames[d.cat]+' · '+d.sub+'</div>';
+  }).on("mousemove", ev => {
+    tooltip.style.left=(ev.offsetX+16)+"px"; tooltip.style.top=(ev.offsetY-50)+"px";
+  }).on("mouseleave", ()=>{
+    tooltip.style.opacity=0;
+  });
+
+  document.getElementById("btn-zoom-in").onclick = ()=> svg.transition().duration(300).call(zoom.scaleBy,1.3);
+  document.getElementById("btn-zoom-out").onclick = ()=> svg.transition().duration(300).call(zoom.scaleBy,0.7);
+  document.getElementById("btn-reset").onclick = ()=> svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+
+  const visTypes = new Set(Object.keys(markerColors));
+  document.querySelectorAll("#edge-toggle button").forEach(btn => {
+    btn.onclick = ()=>{
+      const t = btn.dataset.type;
+      if(visTypes.has(t)){ visTypes.delete(t); btn.classList.remove("active"); }
+      else { visTypes.add(t); btn.classList.add("active"); }
+      linkEls.style("display", l => visTypes.has(l.type)?null:"none");
+    };
+  });
+
+  sim.on("tick", ()=>{
+    linkEls.selectAll("line").attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y);
+    linkEls.selectAll("text").attr("x",d=>(d.source.x+d.target.x)/2).attr("y",d=>(d.source.y+d.target.y)/2);
+    nodeEls.attr("transform", d=>"translate("+d.x+","+d.y+")");
+  });
+
+  let resizeTO;
+  window.addEventListener("resize", ()=>{
+    clearTimeout(resizeTO);
+    resizeTO = setTimeout(()=>{
+      const w2=container.clientWidth, h2=container.clientHeight;
+      svg.attr("viewBox",[0,0,w2,h2]);
+      sim.force("center",d3.forceCenter(w2/2,h2/2)).alpha(0.3).restart();
+    },250);
+  });
+
+  graphState = { svg, zoom, sim, linkEls, nodeEls, nodeLabels, applySelection, applySearch, searchInput };
+}
+
+// ==========================================================
+// VIEW 2: ARCHITECTURE — AI 技术栈六层架构
+// @author wangxin49245
+// ==========================================================
+const archLayers = [
+  { id:"L1", cat:"app",   name:"应用层 — 产品与 Agent",  lc:"rgba(52,211,153,0.05)",  bc:"rgba(52,211,153,0.22)",  tc:"#34d399", nodes:["chatgpt","coding_ai","ai_search","image_video","copilot_office","cn_app"] },
+  { id:"L2", cat:"infra", name:"工具层 — 框架与中间件",  lc:"rgba(245,158,11,0.05)",  bc:"rgba(245,158,11,0.22)",  tc:"#f59e0b", nodes:["langchain","mcp","vectordb","huggingface","vllm","pytorch","cuda","cn_framework"] },
+  { id:"L3", cat:"model", name:"模型层 — 基础大模型",    lc:"rgba(167,139,250,0.05)", bc:"rgba(167,139,250,0.22)", tc:"#a78bfa", nodes:["openai","anthropic","gemini","llama","xai","qwen","deepseek","doubao","zhipu","moonshot","cn_model"] },
+  { id:"L4", cat:"cloud", name:"平台层 — 云与算力租赁",  lc:"rgba(59,130,246,0.05)",  bc:"rgba(59,130,246,0.22)",  tc:"#3b82f6", nodes:["azure","aws","gcp","coreweave","aliyun","volcano","cncloud"] },
+  { id:"L5", cat:"chip",  name:"硬件层 — 芯片与制造",    lc:"rgba(239,68,68,0.05)",   bc:"rgba(239,68,68,0.22)",   tc:"#ef4444", nodes:["nvidia","amd","google_tpu","ascend","cambricon","inference_chip","tsmc","hbm","asml"] },
+  { id:"L6", cat:"eco",   name:"要素层 — 数据·资本·治理", lc:"rgba(20,184,166,0.05)",  bc:"rgba(20,184,166,0.22)",  tc:"#14b8a6", nodes:["data_label","opensource","academia","capital","policy"] },
+];
+
+function initArchitectureView() {
+  const container = document.getElementById("view-arch");
+  const svg = document.getElementById("arch-svg");
+
+  const MARGIN = { top: 16, right: 50, bottom: 16, left: 190 };
+  const LAYER_GAP = 30;
+  const NODE_W = 150, NODE_H = 52;
+  const NODE_GAP_X = 26;
+  const NODE_GAP_Y = 22;
+  const LABEL_W = 200;
+  const MAX_COLS = 6;
+
+  const laneInfos = [];
+  let totalH = MARGIN.top;
+  archLayers.forEach((layer, li) => {
+    const nCount = layer.nodes.length;
+    const rows = Math.ceil(nCount / MAX_COLS);
+    const colsPerRow = Math.ceil(nCount / rows);
+    const laneH = rows * NODE_H + (rows - 1) * NODE_GAP_Y + 34;
+    laneInfos.push({ layer, li, rows, colsPerRow, laneH, nCount });
+    totalH += laneH + (li < archLayers.length - 1 ? LAYER_GAP : 0);
+  });
+  totalH += MARGIN.bottom;
+
+  const TOTAL_W = Math.max(1500, LABEL_W + MARGIN.left + MAX_COLS * NODE_W + (MAX_COLS-1) * NODE_GAP_X + MARGIN.right);
+
+  svg.setAttribute("viewBox", "0 0 " + TOTAL_W + " " + totalH);
+  svg.innerHTML = "";
+
+  const defs = svgEl("defs", {}, svg);
+
+  Object.entries(markerColors).forEach(([type,color])=>{
+    const m = svgEl("marker", { id:"arch-arrow-"+type, viewBox:"0 0 10 7", refX:10, refY:3.5, markerWidth:7, markerHeight:5, orient:"auto" }, defs);
+    svgEl("path", { d:"M 0 0 L 10 3.5 L 0 7 Z", fill:color, opacity:0.6 }, m);
+  });
+
+  const animDash = svgEl("style", {}, defs);
+  animDash.textContent = "@keyframes arch-dash-flow { to { stroke-dashoffset: -24; } } .arch-selected-flow { stroke-dasharray: 8 4; animation: arch-dash-flow 0.6s linear infinite; }";
+
+  const filter = svgEl("filter", { id:"arch-shadow" }, defs);
+  svgEl("feDropShadow", { dx:0, dy:2, "stdDeviation":4, "flood-color":"rgba(0,0,0,0.35)" }, filter);
+
+  svgEl("rect", { width:TOTAL_W, height:totalH, fill:"var(--arch-bg)" }, svg);
+
+  const gAll = svgEl("g", {}, svg);
+
+  function nodePos(li, idx) {
+    const info = laneInfos[li];
+    const row = Math.floor(idx / info.colsPerRow);
+    const col = idx % info.colsPerRow;
+    const thisRowCount = Math.min(info.nCount - row * info.colsPerRow, info.colsPerRow);
+    const rowWidth = thisRowCount * NODE_W + (thisRowCount - 1) * NODE_GAP_X;
+
+    let cy = MARGIN.top;
+    for (let i=0;i<li;i++) cy += laneInfos[i].laneH + LAYER_GAP;
+    cy += 28;
+
+    const startX = MARGIN.left + LABEL_W + (TOTAL_W - MARGIN.left - LABEL_W - MARGIN.right - rowWidth) / 2;
+    const x = startX + col * (NODE_W + NODE_GAP_X);
+    const y = cy + row * (NODE_H + NODE_GAP_Y);
+    return { x, y };
+  }
+
+  const nodePositions = {};
+  archLayers.forEach((layer, li) => {
+    layer.nodes.forEach((nid, idx) => { nodePositions[nid] = nodePos(li, idx); });
+  });
+
+  // Lane backgrounds
+  archLayers.forEach((layer, li) => {
+    let yTop = MARGIN.top;
+    for (let i=0;i<li;i++) yTop += laneInfos[i].laneH + LAYER_GAP;
+    const laneH = laneInfos[li].laneH;
+
+    svgEl("rect", {
+      x: MARGIN.left, y: yTop,
+      width: TOTAL_W - MARGIN.left - MARGIN.right, height: laneH,
+      rx: 8, fill: layer.lc, stroke: layer.bc, "stroke-width": 1
+    }, gAll);
+
+    const txt = svgEl("text", {
+      x: MARGIN.left + 12, y: yTop + 21,
+      fill: layer.tc, "font-size": 14, "font-weight": 700,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+      class:"arch-layer-label"
+    }, gAll);
+    txt.textContent = layer.name;
+  });
+
+  // Edges
+  allLinks.forEach(link => {
+    const sid = typeof link.source==="string"?link.source:link.source.id;
+    const tid = typeof link.target==="string"?link.target:link.target.id;
+    if (!nodePositions[sid] || !nodePositions[tid]) return;
+
+    const sp = nodePositions[sid];
+    const tp = nodePositions[tid];
+    const sLayer = archLayers.findIndex(l=>l.nodes.includes(sid));
+    const tLayer = archLayers.findIndex(l=>l.nodes.includes(tid));
+    const sCenterX = sp.x + NODE_W/2;
+    const tCenterX = tp.x + NODE_W/2;
+    const sy = sp.y + NODE_H/2;
+    const ty = tp.y + NODE_H/2;
+
+    let d;
+    if (sLayer === tLayer) {
+      if (sCenterX < tCenterX) {
+        const cx = (sp.x + NODE_W + tp.x)/2;
+        d = "M " + (sp.x+NODE_W) + " " + sy + " C " + cx + " " + (sy-20) + " " + cx + " " + (ty-20) + " " + tp.x + " " + ty;
+      } else {
+        const cx = (sp.x + tp.x+NODE_W)/2;
+        d = "M " + sp.x + " " + sy + " C " + cx + " " + (sy+20) + " " + cx + " " + (ty+20) + " " + (tp.x+NODE_W) + " " + ty;
+      }
+    } else if (sLayer < tLayer) {
+      const gap = (tp.y - (sp.y+NODE_H)) / 3;
+      d = "M " + sCenterX + " " + (sp.y+NODE_H+2) + " L " + sCenterX + " " + (sp.y+NODE_H+gap) + " L " + tCenterX + " " + (tp.y-gap) + " L " + tCenterX + " " + (tp.y-2);
+    } else {
+      const sTop = sp.y; const tBottom = tp.y+NODE_H;
+      const gap = (sTop - tBottom) / 3;
+      d = "M " + sCenterX + " " + (sTop-2) + " L " + sCenterX + " " + (sTop-gap) + " L " + tCenterX + " " + (tBottom+gap) + " L " + tCenterX + " " + (tBottom+2);
+    }
+
+    const path = svgEl("path", {
+      d, stroke: markerColors[link.type], "stroke-width": 1.3,
+      "stroke-opacity": 0.3, fill:"none",
+      "stroke-dasharray": link.type==="govern"?"6,4":link.type==="data"?"4,3":link.type==="invest"?"2,3":"none",
+      "marker-end": "url(#arch-arrow-" + link.type + ")",
+      "data-sid": sid, "data-tid": tid, "data-type": link.type,
+      class:"arch-edge"
+    }, gAll);
+
+    try {
+      const len = path.getTotalLength();
+      const mid = path.getPointAtLength(len / 2);
+      const lbl = svgEl("text", {
+        x: mid.x, y: mid.y - 6,
+        fill: "var(--text-secondary)", "font-size": 11, "font-weight":"500",
+        "text-anchor":"middle",
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+        "data-sid": sid, "data-tid": tid,
+        class:"arch-edge-label"
+      }, gAll);
+      lbl.textContent = link.label.length > 7 ? link.label.substring(0,6)+"…" : link.label;
+    } catch(e) { /* skip label */ }
+  });
+
+  // Nodes
+  const nodeGroups = {};
+  allNodes.forEach(node => {
+    const pos = nodePositions[node.id];
+    if (!pos) return;
+
+    const g = svgEl("g", {
+      transform:"translate(" + pos.x + ", " + pos.y + ")",
+      "data-id": node.id,
+      class:"arch-node"
+    }, gAll);
+    g.style.cursor = "pointer";
+
+    const c = catColors[node.cat];
+
+    svgEl("rect", {
+      width: NODE_W, height: NODE_H, rx: 6,
+      fill: c, "fill-opacity": 0.16, stroke: c,
+      "stroke-width": 1.5, "stroke-opacity": 0.55,
+      class:"arch-node-rect"
+    }, g);
+
+    const ic = svgEl("text", {
+      x: 16, y: 22, "font-size": 16, "text-anchor":"middle",
+      class:"arch-node-icon"
+    }, g);
+    ic.textContent = icons[node.id]||"●";
+
+    const nm = svgEl("text", {
+      x: 32, y: 22,
+      fill:"var(--arch-node-text)", "font-size": 13, "font-weight": 700,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+      class:"arch-node-name"
+    }, g);
+    nm.textContent = node.name;
+
+    const sb = svgEl("text", {
+      x: 32, y: 38,
+      fill:"var(--arch-node-sub)", "font-size": 11, "font-weight": 500,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+      class:"arch-node-sub"
+    }, g);
+    sb.textContent = node.sub;
+
+    nodeGroups[node.id] = g;
+  });
+
+  let archSelectedId = null;
+
+  function applyArchSelection(nodeId) {
+    archSelectedId = nodeId;
+    const connected = nodeId ? (connMap.get(nodeId) || new Set()) : new Set();
+
+    gAll.querySelectorAll(".arch-edge").forEach(p => {
+      const s = p.getAttribute("data-sid");
+      const t = p.getAttribute("data-tid");
+      p.classList.remove("arch-selected-flow");
+      if (!nodeId) {
+        p.setAttribute("stroke-opacity", "0.3");
+        p.setAttribute("stroke-width", "1.3");
+      } else if (s===nodeId || t===nodeId) {
+        p.setAttribute("stroke-opacity", "0.95");
+        p.setAttribute("stroke-width", "3.5");
+        p.classList.add("arch-selected-flow");
+      } else if (connected.has(s) || connected.has(t)) {
+        p.setAttribute("stroke-opacity", "0.4");
+        p.setAttribute("stroke-width", "1.3");
+      } else {
+        p.setAttribute("stroke-opacity", "0.04");
+        p.setAttribute("stroke-width", "1");
+      }
+    });
+
+    gAll.querySelectorAll(".arch-edge-label").forEach(lbl => {
+      const s = lbl.getAttribute("data-sid");
+      const t = lbl.getAttribute("data-tid");
+      if (!nodeId) {
+        lbl.setAttribute("opacity","0.8");
+        lbl.setAttribute("font-weight","500");
+        lbl.setAttribute("font-size","11");
+        lbl.setAttribute("fill","var(--text-secondary)");
+      } else if (s===nodeId || t===nodeId) {
+        lbl.setAttribute("opacity","1");
+        lbl.setAttribute("font-weight","bold");
+        lbl.setAttribute("font-size","14");
+        lbl.setAttribute("fill","var(--text-primary)");
+      } else {
+        lbl.setAttribute("opacity","0.08");
+      }
+    });
+
+    gAll.querySelectorAll(".arch-node-rect").forEach(r => {
+      const g2 = r.parentElement;
+      const nid = g2.getAttribute("data-id");
+      const kids = g2.querySelectorAll(".arch-node-icon,.arch-node-name,.arch-node-sub");
+      if (!nodeId) {
+        r.setAttribute("opacity","1"); r.setAttribute("stroke-width","1.5"); r.removeAttribute("filter");
+        kids.forEach(el=>el.setAttribute("opacity","1"));
+      } else if (nid === nodeId) {
+        r.setAttribute("opacity","1"); r.setAttribute("stroke-width","4"); r.setAttribute("filter","url(#arch-shadow)");
+        kids.forEach(el=>el.setAttribute("opacity","1"));
+      } else if (connected.has(nid)) {
+        r.setAttribute("opacity","0.9"); r.setAttribute("stroke-width","2"); r.removeAttribute("filter");
+        kids.forEach(el=>el.setAttribute("opacity","0.9"));
+      } else {
+        r.setAttribute("opacity","0.18"); r.setAttribute("stroke-width","1"); r.removeAttribute("filter");
+        kids.forEach(el=>el.setAttribute("opacity","0.15"));
+      }
+    });
+  }
+
+  Object.entries(nodeGroups).forEach(([nid, g]) => {
+    const node = nMap.get(nid);
+    g.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (_pzMoved) return;
+      if (archSelectedId === nid) { applyArchSelection(null); hideDetailPanel(); }
+      else { applyArchSelection(nid); showDetailPanel(node); }
+    });
+    g.addEventListener("mouseenter", (ev) => {
+      const tt = document.getElementById("arch-tooltip");
+      const r2 = svg.getBoundingClientRect();
+      tt.style.opacity = 1;
+      tt.innerHTML = '<div class="t-name">'+node.name+'</div><div class="t-sub">'+catNames[node.cat]+' · '+node.sub+'</div><div class="t-desc">'+node.desc+'</div>';
+      tt.style.left = (ev.clientX - r2.left + 16) + "px";
+      tt.style.top = (ev.clientY - r2.top - 90) + "px";
+    });
+    g.addEventListener("mousemove", (ev) => {
+      const tt = document.getElementById("arch-tooltip");
+      const r2 = svg.getBoundingClientRect();
+      tt.style.left = (ev.clientX - r2.left + 16) + "px";
+      tt.style.top = (ev.clientY - r2.top - 90) + "px";
+    });
+    g.addEventListener("mouseleave", () => {
+      document.getElementById("arch-tooltip").style.opacity = 0;
+    });
+  });
+
+  svg.addEventListener("click", () => {
+    if (_pzMoved) return;
+    applyArchSelection(null);
+    hideDetailPanel();
+  });
+
+  enablePanZoom(container, svg, { zoomInId:"arch-zoom-in", zoomOutId:"arch-zoom-out", resetId:"arch-reset" });
+}
+
+// ==========================================================
+// VIEW SWITCHING
+// ==========================================================
+const viewGraph = document.getElementById("view-graph");
+const viewArch = document.getElementById("view-arch");
+const viewFlow = document.getElementById("view-flow");
+const viewRole = document.getElementById("view-role");
+const secGeneral = document.getElementById("sec-general");
+const secLayers = document.getElementById("sec-layers");
+const searchBox = document.getElementById("search-box");
+let archInitialized = false;
+let flowInitialized = false;
+let roleInitialized = false;
+let graphInitialized = false;
+
+document.querySelectorAll("#topbar .view-btn").forEach(btn => {
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#topbar .view-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const v = btn.dataset.view;
+    const isGraph = v==="graph", isArch = v==="arch", isFlow = v==="flow", isRole = v==="role";
+    viewGraph.classList.toggle("active", isGraph);
+    viewArch.classList.toggle("active", isArch);
+    viewFlow.classList.toggle("active", isFlow);
+    viewRole.classList.toggle("active", isRole);
+    secGeneral.style.display = (isFlow || isRole) ? "none" : "block";
+    secLayers.style.display = isArch ? "block" : "none";
+    document.getElementById("edge-toggle").style.display = isGraph ? "flex" : "none";
+    document.getElementById("controls").style.display = isGraph ? "flex" : "none";
+    searchBox.classList.toggle("visible", isGraph);
+    const sidebar = document.getElementById("sidebar");
+    const toggleBtn = document.getElementById("sidebar-toggle");
+    if (isFlow || isRole) {
+      sidebar.classList.add("collapsed");
+      toggleBtn.classList.add("collapsed");
+      toggleBtn.textContent = "▶";
+    } else {
+      sidebar.classList.remove("collapsed");
+      toggleBtn.classList.remove("collapsed");
+      toggleBtn.textContent = "◀";
+    }
+    if (isGraph && !graphInitialized) {
+      if (typeof d3 !== "undefined") { initForceGraph(); }
+      else {
+        const msg = document.createElement("div");
+        msg.className = "d3-fail-msg";
+        msg.textContent = "⚠ D3.js 加载失败 — 请检查网络连接后刷新页面";
+        viewGraph.appendChild(msg);
+      }
+      graphInitialized = true;
+    }
+    if (isArch && !archInitialized) { initArchitectureView(); archInitialized = true; }
+    if (isFlow && !flowInitialized) { initFlowView(); flowInitialized = true; }
+    if (isRole && !roleInitialized) { initRoleView(); roleInitialized = true; }
+    hideDetailPanel();
+  });
+});
+
+document.getElementById("sidebar-toggle").addEventListener("click", ()=>{
+  const sb=document.getElementById("sidebar"), st=document.getElementById("sidebar-toggle");
+  sb.classList.toggle("collapsed"); st.classList.toggle("collapsed");
+  st.textContent = sb.classList.contains("collapsed") ? "▶" : "◀";
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    hideDetailPanel();
+    if (graphState) {
+      graphState.applySelection(null);
+      if (graphState.searchInput.value) {
+        graphState.searchInput.value = "";
+        graphState.applySearch();
+      }
+    }
+  }
+});
+
+// ==========================================================
+// VIEW 3: FLOW — 大模型全生命周期泳道图
+// @author wangxin49245
+// ==========================================================
+function initFlowView() {
+  const container = document.getElementById("view-flow");
+  const svg = document.getElementById("flow-svg");
+  const tooltip = document.getElementById("flow-tooltip");
+  const LM = 160;
+  const COL_GAP = 46;
+  const phaseColW = [636, 216, 426, 426, 426, 426];
+  const colLeftX = [];
+  { let ax = LM + 14; phaseColW.forEach((w, i) => { colLeftX[i] = ax; ax += w + COL_GAP; }); }
+  const SW = colLeftX[colLeftX.length - 1] + phaseColW[phaseColW.length - 1] + 40;
+  const TM = 26;
+  const BM = 14;
+  const LH = 74;
+
+  const allBoxes = [];
+  let allArrows = [];
+  const boxesByPhase = [];
+  const phaseHeaderGroups = [];
+
+  // 7 lanes
+  const lanes = [
+    { id:"A", name:"数据 · 语料",      color:"#0891b2", bg:"rgba(8,145,178,0.04)" },
+    { id:"B", name:"治理 · 合规",      color:"#f87171", bg:"rgba(239,68,68,0.03)" },
+    { id:"C", name:"算力 · 硬件基建",  color:"#ef4444", bg:"rgba(239,68,68,0.04)" },
+    { id:"D", name:"模型研发",         color:"#a78bfa", bg:"rgba(167,139,250,0.04)" },
+    { id:"E", name:"对齐 · 评测",      color:"#f59e0b", bg:"rgba(245,158,11,0.04)" },
+    { id:"F", name:"推理 · 部署",      color:"#3b82f6", bg:"rgba(59,130,246,0.04)" },
+    { id:"G", name:"应用 · Agent",     color:"#34d399", bg:"rgba(52,211,153,0.04)" },
+  ];
+  const TH = lanes.length * LH + TM + BM;
+
+  svg.setAttribute("viewBox", "0 0 " + SW + " " + TH);
+  svg.innerHTML = "";
+
+  const defs = svgEl("defs", {}, svg);
+  const m2 = svgEl("marker", { id:"flow-arrow", viewBox:"0 0 10 7", refX:10, refY:3.5, markerWidth:6, markerHeight:4, orient:"auto" }, defs);
+  svgEl("path", { d:"M 0 0 L 10 3.5 L 0 7 Z", fill:"var(--text-secondary)", opacity:0.7 }, m2);
+
+  const g = svgEl("g", {}, svg);
+  svgEl("rect", { width:SW, height:TH, fill:"var(--bg)" }, g);
+
+  const ly = i => TM + i * LH;
+  const lcy = i => ly(i) + LH/2;
+
+  lanes.forEach((lane, i) => {
+    const y = ly(i);
+    svgEl("rect", { x:0, y:y, width:SW, height:LH, fill:lane.bg, stroke:lane.color, "stroke-opacity":0.28, "stroke-width":1.5 }, g);
+    if (i < lanes.length-1) {
+      svgEl("line", { x1:LM, y1:y+LH, x2:SW, y2:y+LH, stroke:lane.color, "stroke-opacity":0.35, "stroke-width":1.5 }, g);
+    }
+    svgEl("rect", { x:0, y:y, width:LM, height:LH, fill:"var(--surface-hover)", stroke:lane.color, "stroke-opacity":0.45, "stroke-width":1.5 }, g);
+    svgEl("line", { x1:LM, y1:y, x2:LM, y2:y+LH, stroke:lane.color, "stroke-opacity":0.4, "stroke-width":2.5 }, g);
+    const txt = svgEl("text", {
+      x: LM/2, y: y + LH/2 + 5,
+      fill: lane.color, "font-size":14, "font-weight":700, "text-anchor":"middle",
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif"
+    }, g);
+    txt.textContent = lane.name;
+  });
+
+  const BW = 192, BH = 44;
+
+  function drawBox(nx, ny, nw, nh, label, sub, color, phaseIndex) {
+    const r = svgEl("rect", {
+      x:nx, y:ny, width:nw, height:nh, rx:6,
+      fill:color, "fill-opacity":0.18, stroke:color, "stroke-opacity":0.5, "stroke-width":2,
+      class:"flow-box"
+    }, g);
+    allBoxes.push(r);
+    if (phaseIndex >= 0) {
+      if (!boxesByPhase[phaseIndex]) boxesByPhase[phaseIndex] = [];
+      boxesByPhase[phaseIndex].push(r);
+    }
+    svgEl("text", {
+      x:nx+nw/2, y:ny+nh/2-3, fill:color, "font-size":13, "font-weight":700, "text-anchor":"middle",
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif"
+    }, g).textContent = label;
+    if (sub) {
+      svgEl("text", {
+        x:nx+nw/2, y:ny+nh/2+14, fill:"var(--text-secondary)", "font-size":10, "text-anchor":"middle",
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif"
+      }, g).textContent = sub;
+    }
+    r.addEventListener("mouseenter", () => {
+      tooltip.style.opacity = 1;
+      tooltip.innerHTML = '<div class="ft-label">'+label+'</div>' + (sub ? '<div class="ft-sub">'+sub+'</div>' : "");
+    });
+    r.addEventListener("mousemove", (ev) => {
+      const rect = container.getBoundingClientRect();
+      tooltip.style.left = (ev.clientX - rect.left + 12) + "px";
+      tooltip.style.top = (ev.clientY - rect.top - 30) + "px";
+    });
+    r.addEventListener("mouseleave", () => { tooltip.style.opacity = 0; });
+    return { x:nx, y:ny, w:nw, h:nh, cx:nx+nw/2, cy:ny+nh/2, r:nx+nw, b:ny+nh, rect:r };
+  }
+
+  function boxAt(pi, li, k, label, sub, color) {
+    const x = colLeftX[pi] + 12 + (k || 0) * (BW + 18);
+    return drawBox(x, lcy(li)-BH/2, BW, BH, label, sub, color, pi);
+  }
+
+  function arrowBetween(from, to, color, label) {
+    const fx = from.r, fy = from.cy, tx = to.x, ty = to.cy;
+    const midX = (fx+tx)/2;
+    const d = "M " + fx + " " + fy + " C " + midX + " " + fy + " " + midX + " " + ty + " " + tx + " " + ty;
+    const p = svgEl("path", { d, stroke:color, "stroke-width":3, "stroke-opacity":0.75, fill:"none", "marker-end":"url(#flow-arrow)" }, g);
+    p.classList.add("flow-arrow-anim");
+    if (label) {
+      svgEl("text", { x:midX, y:Math.min(fy,ty)-9, fill:color, "font-size":10, "font-weight":600, "text-anchor":"middle",
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif" }, g).textContent = label;
+    }
+  }
+  function arrowVert(fromBox, toBox, color, label) {
+    const x = fromBox.cx, y1 = fromBox.b+2, y2 = toBox.y-2;
+    const d = "M " + x + " " + y1 + " L " + x + " " + y2;
+    const p = svgEl("path", { d, stroke:color, "stroke-width":3, "stroke-opacity":0.75, fill:"none", "marker-end":"url(#flow-arrow)" }, g);
+    p.classList.add("flow-arrow-anim");
+    if (label) {
+      svgEl("text", { x:x+14, y:(y1+y2)/2+4, fill:color, "font-size":10, "font-weight":600,
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif" }, g).textContent = label;
+    }
+  }
+  function arrowTo(pi, li, fromBox, color, label) {
+    const tx = colLeftX[pi]+12, ty = lcy(li), fx = fromBox.r, fy = fromBox.cy;
+    const midX = (fx+tx)/2;
+    const d = "M " + fx + " " + fy + " C " + midX + " " + fy + " " + midX + " " + ty + " " + tx + " " + ty;
+    const p = svgEl("path", { d, stroke:color, "stroke-width":3, "stroke-opacity":0.75, fill:"none", "marker-end":"url(#flow-arrow)" }, g);
+    p.classList.add("flow-arrow-anim");
+    if (label) {
+      svgEl("text", { x:midX, y:Math.min(fy,ty)-9, fill:color, "font-size":10, "font-weight":600, "text-anchor":"middle",
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif" }, g).textContent = label;
+    }
+  }
+
+  // Phase headers
+  const phases = [
+    { label:"❶ 数据准备",   sub:"TB~PB 级语料",       color:"#0891b2" },
+    { label:"❷ 预训练",     sub:"万卡集群 · 数周至数月", color:"#a78bfa" },
+    { label:"❸ 后训练对齐", sub:"SFT → RLHF → RLVR",  color:"#f59e0b" },
+    { label:"❹ 评测与红队", sub:"能力 + 安全双轨",     color:"#f87171" },
+    { label:"❺ 推理部署",   sub:"成本 · 延迟优化",     color:"#3b82f6" },
+    { label:"❻ 应用落地",   sub:"API → Agent → 产品",  color:"#34d399" },
+  ];
+  phases.forEach((ph, pi) => {
+    const cx = colLeftX[pi];
+    const cw = phaseColW[pi];
+    const hg = svgEl("g", { class:"phase-header", "data-phase":pi, style:"color:"+ph.color }, g);
+    phaseHeaderGroups.push(hg);
+    if (pi > 0) {
+      svgEl("line", { x1:cx-COL_GAP/2, y1:TM, x2:cx-COL_GAP/2, y2:TH-BM,
+        stroke:"var(--border-strong)", "stroke-opacity":0.7, "stroke-width":1.5, "stroke-dasharray":"5,5" }, g);
+    }
+    svgEl("rect", { x:cx, y:0, width:cw, height:TM+2, fill:ph.color, "fill-opacity":0.25, stroke:ph.color, "stroke-opacity":0.4, "stroke-width":1 }, hg);
+    svgEl("text", { x:cx+8, y:TM-8, fill:"var(--text-primary)", "font-size":13, "font-weight":800,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif", "pointer-events":"none" }, hg).textContent = ph.label;
+    svgEl("text", { x:cx+cw-8, y:TM-8, fill:"var(--text-secondary)", "font-size":10, "font-weight":700,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif", "text-anchor":"end", "pointer-events":"none" }, hg).textContent = ph.sub;
+    hg.addEventListener("click", (e) => { e.stopPropagation(); highlightPhase(pi); });
+  });
+
+  function resetHighlight() {
+    allBoxes.forEach(b => b.classList.remove("dimmed", "highlighted"));
+    allArrows.forEach(a => a.classList.remove("dimmed"));
+    phaseHeaderGroups.forEach(hg => hg.classList.remove("active"));
+  }
+  function highlightPhase(idx) {
+    resetHighlight();
+    if (boxesByPhase[idx]) boxesByPhase[idx].forEach(b => b.classList.add("highlighted"));
+    if (phaseHeaderGroups[idx]) phaseHeaderGroups[idx].classList.add("active");
+    allArrows.forEach(a => a.classList.add("dimmed"));
+  }
+
+  // ====== ❶ 数据准备 (pi=0) ======
+  const b_collect = boxAt(0, 0, 0, "语料采集", "Common Crawl · 合成数据", "#0891b2");
+  const b_clean   = boxAt(0, 0, 1, "清洗与去重", "质量过滤 · 去污染", "#0891b2");
+  const b_label   = boxAt(0, 0, 2, "人工标注", "偏好数据 · SFT 样本", "#0891b2");
+  const b_dcomp   = boxAt(0, 1, 0, "数据合规审查", "版权 · 隐私 · 授权", "#f87171");
+  arrowBetween(b_collect, b_clean, "#0891b2", "清洗");
+  arrowBetween(b_clean, b_label, "#0891b2", "标注");
+  arrowVert(b_collect, b_dcomp, "#dc2626", "合规审查");
+
+  // ====== ❷ 预训练 (pi=1) ======
+  const b_cluster  = boxAt(1, 2, 0, "训练算力集群", "GPU 互联 · 并行策略", "#ef4444");
+  const b_pretrain = boxAt(1, 3, 0, "预训练 Base", "Transformer · MoE", "#a78bfa");
+  arrowTo(1, 3, b_clean, "#a78bfa", "预训练语料");
+  arrowVert(b_cluster, b_pretrain, "#ef4444", "算力供给");
+
+  // ====== ❸ 后训练对齐 (pi=2) ======
+  const b_sft  = boxAt(2, 3, 0, "SFT 监督微调", "指令跟随能力", "#a78bfa");
+  const b_rlhf = boxAt(2, 4, 0, "RLHF / DPO 对齐", "人类偏好建模", "#f59e0b");
+  const b_rlvr = boxAt(2, 4, 1, "RLVR 推理强化", "可验证奖励 · 长思维链", "#f59e0b");
+  arrowTo(2, 3, b_pretrain, "#a78bfa", "Base 模型");
+  arrowTo(2, 4, b_label, "#0891b2", "偏好数据");
+  arrowVert(b_sft, b_rlhf, "#f59e0b", "对齐");
+  arrowBetween(b_rlhf, b_rlvr, "#f59e0b", "强化");
+
+  // ====== ❹ 评测与红队 (pi=3) ======
+  const b_bench = boxAt(3, 4, 0, "Benchmark 评测", "MMLU · GPQA · SWE-bench", "#f59e0b");
+  const b_red   = boxAt(3, 4, 1, "红队与越狱测试", "安全边界验证", "#f87171");
+  arrowTo(3, 4, b_rlvr, "#f59e0b", "候选模型");
+  arrowBetween(b_bench, b_red, "#dc2626", "安全");
+
+  // ====== ❺ 推理部署 (pi=4) ======
+  const b_infchip = boxAt(4, 2, 0, "推理算力集群", "H100 · TPU · 昇腾", "#ef4444");
+  const b_quant   = boxAt(4, 5, 0, "量化与蒸馏", "INT8 · 小模型", "#3b82f6");
+  const b_serving = boxAt(4, 5, 1, "推理服务 Serving", "vLLM · KV Cache", "#3b82f6");
+  const b_guard   = boxAt(4, 1, 0, "内容安全护栏", "输入输出过滤", "#f87171");
+  arrowTo(4, 5, b_red, "#3b82f6", "发布就绪");
+  arrowVert(b_infchip, b_quant, "#ef4444", "推理算力");
+  arrowBetween(b_quant, b_serving, "#3b82f6", "上线");
+  arrowTo(4, 1, b_dcomp, "#dc2626", "合规贯穿全程");
+
+  // ====== ❻ 应用落地 (pi=5) ======
+  const b_api     = boxAt(5, 5, 0, "API 与 MCP 接入", "标准化工具协议", "#3b82f6");
+  const b_agent   = boxAt(5, 6, 0, "Agent 编排", "工具调用 · 多步规划", "#34d399");
+  const b_product = boxAt(5, 6, 1, "终端产品", "对话 · 编程 · 搜索", "#34d399");
+  const b_reg     = boxAt(5, 1, 0, "算法与模型备案", "合规上线 · 标识管理", "#f87171");
+  arrowTo(5, 5, b_serving, "#3b82f6", "服务化");
+  arrowVert(b_api, b_agent, "#34d399", "工具调用");
+  arrowBetween(b_agent, b_product, "#34d399", "交付");
+  arrowTo(5, 1, b_guard, "#dc2626", "备案上线");
+
+  allArrows = Array.from(svg.querySelectorAll(".flow-arrow-anim"));
+
+  container.addEventListener("click", (e) => {
+    if (e.target.closest(".phase-header, .flow-box, #flow-controls")) return;
+    resetHighlight();
+  });
+
+  svg.appendChild(g);
+  enablePanZoom(container, svg, { zoomInId:"flow-zoom-in", zoomOutId:"flow-zoom-out", resetId:"flow-reset" });
+}
+
+// ==========================================================
+// VIEW 4: 行业总览 — 全球 AI 产业格局 · 价值链 · 竞争 · 治理
+// HTML 流式布局（对齐金融/医疗行业知识图谱风格）
+// @author wangxin49245
+// ==========================================================
+function initRoleView() {
+  const page = document.getElementById("role-page");
+
+  // ===== Data =====
+  const indCards = [
+    { name:"芯片 · 算力硬件", scale:"~2200 亿美元/年", share:"AI 半导体（GPU/ASIC/HBM）", color:"#ef4444", desc:"英伟达占训练卡份额约 80-90%；台积电 CoWoS 封装与 SK 海力士 HBM 是双卡口" },
+    { name:"云 · 算力平台",   scale:"~4000 亿美元/年", share:"四大云厂 AI 相关资本开支", color:"#3b82f6", desc:"微软/亚马逊/谷歌/Meta 年度 CapEx 合计已达 3000 亿美元量级，AI 是主要增量" },
+    { name:"基础大模型",      scale:"~400 亿美元/年",  share:"模型 API + 订阅收入",     color:"#a78bfa", desc:"OpenAI 年化收入领跑，Anthropic 企业侧增速最快；国内以阿里通义、DeepSeek、豆包为主" },
+    { name:"框架 · 工具链",   scale:"开源主导",        share:"PyTorch 生态占比 >90%",   color:"#f59e0b", desc:"CUDA 构成最深护城河；HuggingFace 是模型分发枢纽，MCP 正成为工具调用事实标准" },
+    { name:"应用 · Agent",    scale:"~600 亿美元/年",  share:"生成式 AI 应用软件",      color:"#34d399", desc:"编程助手是变现最快赛道；Agent 从对话式转向任务执行式，客单价显著抬升" },
+    { name:"数据 · 资本 · 政策", scale:"~2000 亿美元", share:"年度 AI 一级市场融资",  color:"#14b8a6", desc:"高质量数据成稀缺资产；出口管制与算法备案构成中美两套合规体系" },
+  ];
+
+  const chainParties = [
+    { label:"半导体设备/材料", sub:"上游卡口", color:"#f87171", desc:"ASML 光刻机 · 电子特气",  arr:"设备 →" },
+    { label:"晶圆代工/存储",   sub:"制造环节", color:"#fb923c", desc:"台积电 · SK 海力士 HBM",  arr:"产能 →" },
+    { label:"AI 芯片设计",     sub:"算力源头", color:"#ef4444", desc:"英伟达 · AMD · TPU · 昇腾", arr:"算力卡 →" },
+    { label:"云与智算中心",    sub:"算力聚合", color:"#3b82f6", desc:"Azure · AWS · 阿里云 · 火山", arr:"集群租赁 →" },
+    { label:"基础大模型",      sub:"能力中枢", color:"#a78bfa", desc:"GPT · Claude · Gemini · 通义", arr:"模型 API →" },
+    { label:"应用与 Agent",    sub:"价值兑现", color:"#34d399", desc:"ChatGPT · 编程助手 · Copilot", arr:"→ 终端用户" },
+  ];
+
+  const chipRows = [
+    ["<span style='color:#ef4444;font-weight:600'>训练芯片</span>","英伟达 H100/H200/B200、AMD MI300X","大模型预训练主力，CUDA 生态绑定"],
+    ["<span style='color:#ef4444;font-weight:600'>自研 ASIC</span>","谷歌 TPU、亚马逊 Trainium/Inferentia","云厂垂直整合，降低对英伟达依赖"],
+    ["<span style='color:#ef4444;font-weight:600'>国产算力</span>","华为昇腾、寒武纪、壁仞、燧原","替代路径，受制程与生态成熟度约束"],
+    ["<span style='color:#f59e0b;font-weight:600'>推理专用</span>","Groq LPU、Cerebras、SambaNova","以低延迟/高吞吐切入推理增量市场"],
+    ["<span style='color:#fb923c;font-weight:600'>制造与封装</span>","台积电 3nm/CoWoS、三星、中芯国际","先进封装产能是全行业硬约束"],
+    ["<span style='color:#fb923c;font-weight:600'>存储与设备</span>","SK 海力士/美光 HBM、ASML EUV","HBM 供给与 EUV 出口是两大瓶颈"],
+  ];
+
+  const modelRows = [
+    ["<span style='color:#a78bfa;font-weight:600'>闭源前沿</span>","OpenAI GPT 系列 / o 系列","推理能力标杆，与微软深度绑定"],
+    ["<span style='color:#a78bfa;font-weight:600'>闭源前沿</span>","Anthropic Claude 系列","企业与编程场景占优，安全对齐见长"],
+    ["<span style='color:#a78bfa;font-weight:600'>闭源前沿</span>","Google Gemini 系列","多模态+超长上下文，自有 TPU 算力"],
+    ["<span style='color:#34d399;font-weight:600'>开源权重</span>","Meta Llama、Mistral、Qwen、DeepSeek","开源生态基石，推动私有化部署"],
+    ["<span style='color:#3b82f6;font-weight:600'>中国头部</span>","通义千问 / DeepSeek / 豆包 / 智谱 / Kimi","开源+低价双轮，国内 API 调用主力"],
+    ["<span style='color:#f59e0b;font-weight:600'>专用模型</span>","视频/图像/语音/代码垂类模型","Sora · 可灵 · 即梦 · 文生图矩阵"],
+  ];
+
+  const ecoRows = [
+    ["<span style='color:#14b8a6;font-weight:600'>数据供给</span>","Scale AI、Surge、国内数据标注产业","高质量标注与专家数据成核心壁垒"],
+    ["<span style='color:#14b8a6;font-weight:600'>开源社区</span>","HuggingFace、GitHub、ModelScope","模型分发与协作枢纽，事实标准形成地"],
+    ["<span style='color:#14b8a6;font-weight:600'>学术研究</span>","斯坦福 HAI、清华、UC Berkeley","人才输送与前沿论文来源"],
+    ["<span style='color:#10b981;font-weight:600'>资本方</span>","微软、英伟达、软银、红杉、a16z","战略投资绑定算力与分发渠道"],
+    ["<span style='color:#dc2626;font-weight:600'>监管治理</span>","美国出口管制、欧盟 AI Act、中国算法/模型备案","三套差异化合规体系并存"],
+  ];
+
+  const topModels = [
+    "1. OpenAI — GPT / o 系列，微软 Azure 独家算力",
+    "2. Anthropic — Claude 系列，AWS + 谷歌双云支持",
+    "3. Google DeepMind — Gemini 系列，自有 TPU 全栈",
+    "4. Meta AI — Llama 开源权重，生态渗透优先",
+    "5. xAI — Grok 系列，Colossus 自建超算集群",
+    "6. 阿里通义 — Qwen 开源家族，衍生模型数量全球第一",
+    "7. DeepSeek — V/R 系列，低成本推理路线代表",
+    "8. 字节豆包 — 火山引擎低价策略，C 端流量最大",
+    "9. 智谱 GLM — 政企与信创市场重点布局",
+    "10. 月之暗面 Kimi — 长上下文与 Agent 能力见长",
+  ];
+  const mktInfo = [
+    "算力格局：英伟达在 AI 训练加速卡的市场份额长期维持在 80% 以上，CUDA 是最深护城河",
+    "云侧格局：微软 Azure（绑定 OpenAI）、AWS（绑定 Anthropic）、谷歌云（自有 Gemini+TPU）三分天下",
+    "中立算力：CoreWeave 等 GPU 云新势力承接溢出需求，与传统云形成互补",
+    "国内格局：阿里云在公有云 AI 侧领先，火山引擎以低价换份额，华为云主打昇腾全栈自主",
+    "开源格局：Llama 与 Qwen 构成两大开源生态极，衍生微调模型数以万计",
+  ];
+
+  const cmpData = [
+    ["算力供给","受出口管制，以国产昇腾/寒武纪 + 存量 GPU 为主","英伟达高端卡充足，云厂自研 ASIC 并行"],
+    ["模型路线","开源+低成本推理优先，快速追赶前沿","闭源前沿领跑，重金投入预训练与对齐"],
+    ["商业模式","API 价格战激烈，倚重 C 端流量与政企项目","企业订阅与 API 双轮，客单价更高"],
+    ["数据环境","中文语料丰富，高质量专业语料仍稀缺","英文语料与代码数据积累深厚"],
+    ["监管框架","算法备案 + 生成式 AI 管理办法 + 内容标识","欧盟 AI Act 风险分级；美国以行政令+州法为主"],
+    ["生态短板","高端制程与 HBM 供给受限","能源与数据中心电力成为新瓶颈"],
+  ];
+
+  const profitData = [
+    ["芯片厂商","硬件销售 + 软件生态锁定","毛利率可达 70%+，CUDA 生态构成转换成本"],
+    ["晶圆代工/封装","代工费 + 先进封装溢价","CoWoS 产能紧俏，议价能力强"],
+    ["云厂商","算力租赁（按卡时）+ 模型 API 分成","以 CapEx 换长期占位，折旧压力大"],
+    ["模型厂商","API 调用计费 + 订阅制 + 企业定制","Token 单价持续下行，靠调用量与高阶模型维持毛利"],
+    ["应用厂商","订阅（席位制）+ 用量计费 + 效果分成","编程助手与客服是当前变现最确定的两类场景"],
+    ["开源社区/平台","托管与企业版服务 + 算力抽成","以开源换分发，靠企业服务变现"],
+    ["数据服务商","标注按件/按小时计费 + 数据集授权","专家级标注单价高，是模型对齐的关键投入"],
+  ];
+
+  const govRows = [
+    ["美国 BIS（商务部工业与安全局）","先进算力芯片与半导体设备出口管制","英伟达/AMD 高端卡、EUV/DUV 设备"],
+    ["欧盟（EU AI Act）","按风险分级监管，通用模型透明度义务","模型提供方、高风险场景部署方"],
+    ["中国网信办（CAC）","算法备案、生成式 AI 服务管理、内容标识","面向公众提供服务的模型与应用"],
+    ["中国工信部 / 发改委","算力基础设施布局、东数西算、产业标准","智算中心、芯片与整机产业链"],
+    ["行业自律与标准组织","模型评测、安全红队、开源许可规范","MLCommons、AI Alliance、开源基金会"],
+  ];
+
+  const laws = [
+    ["2017年","Transformer 架构论文发表","《Attention Is All You Need》奠定大模型技术底座"],
+    ["2020年","GPT-3 发布","参数规模跃升至 1750 亿，验证 Scaling Law"],
+    ["2022年","ChatGPT 发布","两个月破亿用户，生成式 AI 进入大众视野"],
+    ["2022年","美国首轮 AI 芯片出口管制","A100/H100 对华禁售，算力格局分化起点"],
+    ["2023年","GPT-4 / Llama 2 / 国内百模大战","闭源前沿与开源生态双线并进"],
+    ["2023年","中国《生成式人工智能服务管理暂行办法》","确立备案制与内容合规要求"],
+    ["2024年","欧盟 AI Act 正式通过","全球首部综合性 AI 法案，风险分级监管"],
+    ["2024年","多模态与长上下文成为标配","Gemini/GPT-4o 等原生多模态模型普及"],
+    ["2025年","推理模型（o 系列/R1）成为主线","测试时计算 Scaling 打开新的性能维度"],
+    ["2025年","DeepSeek 低成本路线引发全球关注","训练与推理成本大幅下探，重塑成本预期"],
+    ["2025年","MCP 等工具协议走向标准化","Agent 与外部系统集成方式趋于统一"],
+    ["2026年","Agent 由对话式转向任务执行式","评价重心从模型能力转向端到端任务完成率"],
+  ];
+
+  function tbl(headers, rows) {
+    let h = "<table><thead><tr>";
+    headers.forEach(hd => h += "<th>"+hd+"</th>");
+    h += "</tr></thead><tbody>";
+    rows.forEach(r => {
+      h += "<tr>";
+      r.forEach(c => h += "<td>"+c+"</td>");
+      h += "</tr>";
+    });
+    h += "</tbody></table>";
+    return h;
+  }
+
+  let h = "";
+
+  // PART 1
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title\">一、全球 AI 产业格局（六大板块）</h2>";
+  h += "<div class=\"role-cards\">";
+  indCards.forEach(c => {
+    h += "<div class=\"role-ind-card\" style=\"border-color:"+c.color+";background:"+c.color+"11\">";
+    h += "<div class=\"name\" style=\"color:"+c.color+"\">"+c.name+"</div>";
+    h += "<div class=\"scale\">"+c.scale+"</div>";
+    h += "<div class=\"share\">"+c.share+"</div>";
+    h += "<div class=\"desc\">"+c.desc+"</div>";
+    h += "</div>";
+  });
+  h += "</div>";
+  h += "<div class=\"role-trend\">";
+  h += "<p>▸ 结构特征：产业呈「倒金字塔」——上游芯片与制造高度集中（少数厂商掌握定价权），下游应用高度分散（长尾创新活跃）</p>";
+  h += "<p>▸ 价值分布：当前利润主要沉淀在芯片与云两层；模型层同质化竞争加剧、Token 单价持续下行；应用层正在从演示走向可计量的生产力交付</p>";
+  h += "<p>▸ 数据口径：以上规模为公开资料综合估算量级，用于呈现相对结构而非精确统计</p>";
+  h += "</div>";
+  h += "</section>";
+
+  // PART 2
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title s-green\">二、产业价值链传导</h2>";
+  h += "<div class=\"syi-wrap\">";
+  h += "<div class=\"syi-center\"><div class=\"t\">AI 产业价值链</div><div class=\"s\">算力 · 数据 · 算法 三要素驱动</div></div>";
+  h += "<div class=\"syi-grid\">";
+  chainParties.forEach(p => {
+    h += "<div class=\"syi-node\" style=\"border-color:"+p.color+";background:"+p.color+"0F\">";
+    h += "<div class=\"label\" style=\"color:"+p.color+"\">"+p.label+"</div>";
+    h += "<div class=\"sub\">"+p.sub+"</div>";
+    h += "<div class=\"dsc\">"+p.desc+"</div>";
+    h += "<div class=\"arr\" style=\"color:"+p.color+"\">"+p.arr+"</div>";
+    h += "</div>";
+  });
+  h += "</div></div>";
+  h += "<div class=\"role-trend\">";
+  h += "<p>▸ 算力流：设备 → 晶圆代工 → 芯片设计 → 云与智算中心 → 模型训练/推理，每一环都存在产能与工艺约束</p>";
+  h += "<p>▸ 资本流：云厂商以战略投资绑定模型公司（微软↔OpenAI、亚马逊/谷歌↔Anthropic），投资款多以算力抵扣形式回流</p>";
+  h += "<p>▸ 数据流：公开语料 + 合成数据 + 人工标注 → 模型训练；应用侧用户反馈回流形成数据飞轮</p>";
+  h += "<p>▸ 治理流：出口管制作用于芯片与设备环节，内容与算法监管作用于模型与应用环节，形成上下双向约束</p>";
+  h += "<p>▸ 关键判断：谁掌握「先进制程 + HBM + 电力」，谁就掌握算力上限；谁掌握「分发入口 + 场景数据」，谁就掌握价值兑现</p>";
+  h += "</div>";
+  h += "</section>";
+
+  // PART 3
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title s-purple\">三、核心参与者分工</h2>";
+  h += "<p class=\"role-note\">▸ 按产业环节划分：<span style='color:#ef4444;font-weight:600'>芯片与制造</span>（算力供给）· <span style='color:#a78bfa;font-weight:600'>模型与应用</span>（能力与交付）· <span style='color:#14b8a6;font-weight:600'>生态支撑</span>（数据·资本·治理）</p>";
+  h += "<div class=\"role-tables\">";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#ef4444;background:rgba(239,68,68,0.04)\"><div class=\"tbl-title\" style=\"color:#ef4444\">⚡ 芯片与算力硬件</div>"+tbl(["环节","代表厂商与产品","关键特征"],chipRows)+"</div>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#a78bfa;background:rgba(167,139,250,0.04)\"><div class=\"tbl-title\" style=\"color:#a78bfa\">🧠 基础大模型与厂商</div>"+tbl(["类型","代表模型与厂商","关键特征"],modelRows)+"</div>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#14b8a6;background:rgba(20,184,166,0.04)\"><div class=\"tbl-title\" style=\"color:#14b8a6\">🌐 生态支撑方</div>"+tbl(["角色","代表机构","关键特征"],ecoRows)+"</div>";
+  h += "</div>";
+  h += "</section>";
+
+  // PART 4
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title s-blue\">四、头部厂商与竞争格局</h2>";
+  h += "<div class=\"role-two-col\">";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#3b82f6;background:rgba(59,130,246,0.04)\">";
+  h += "<div class=\"tbl-title\" style=\"color:#60a5fa\">🏆 全球基础模型厂商梯队</div>";
+  h += "<div style=\"padding:8px 16px\"><ul class=\"role-hosp-list\">";
+  topModels.forEach(m => { h += "<li>"+m+"</li>"; });
+  h += "</ul><ul class=\"role-mkt-list\">";
+  mktInfo.forEach(m => { h += "<li>"+m+"</li>"; });
+  h += "</ul></div></div>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#f87171;background:rgba(248,113,113,0.04)\">";
+  h += "<div class=\"tbl-title\" style=\"color:#f87171\">🌍 中国 vs 美国 AI 产业对比</div>";
+  h += tbl(["维度","中国","美国 / 欧洲"],cmpData);
+  h += "</div></div>";
+  h += "</section>";
+
+  // PART 5
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title\">五、盈利模式</h2>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:var(--border-strong);background:var(--surface)\">";
+  h += tbl(["主体","核心收入来源","特点"],profitData);
+  h += "</div>";
+  h += "</section>";
+
+  // PART 6
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title s-red\">六、治理体系与关键节点</h2>";
+  h += "<div class=\"role-two-col\">";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#3b82f6;background:rgba(59,130,246,0.04)\">";
+  h += "<div class=\"tbl-title\" style=\"color:#60a5fa\">📋 主要治理主体与职责</div>";
+  h += tbl(["治理主体","职责范围","作用对象"],govRows);
+  h += "</div>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#f87171;background:rgba(248,113,113,0.04)\">";
+  h += "<div class=\"tbl-title\" style=\"color:#f87171\">📜 产业关键节点时间线</div>";
+  h += "<div style=\"padding:8px 16px\" class=\"role-timeline\">";
+  laws.forEach(law => {
+    h += "<div class=\"role-tl-item\"><span class=\"yr\">"+law[0]+"</span><span class=\"ev\">"+law[1]+"</span><span class=\"ds\">"+law[2]+"</span></div>";
+  });
+  h += "</div></div></div>";
+  h += "</section>";
+
+  page.innerHTML = h;
+}
+
+// ==========================================================
+// INIT — 默认进入行业总览
+// ==========================================================
+initRoleView();
+roleInitialized = true;
+
+if (typeof d3 === "undefined") {
+  window._d3Failed = true;
+}
+</script>
+
+<!-- WATERMARK (subtle attribution) -->
+<div class="kg-watermark" aria-hidden="true">知行旅人的行业知识图谱</div>
+
+<!-- SITE FOOTER (disclaimer) -->
+<footer id="site-footer">
+  <span class="brand">知行旅人的行业知识图谱</span>
+  <span class="sep">·</span>
+  <span>本图谱由 AI 生成，仅供个人学习使用</span>
+  <span class="sep">·</span>
+  <span>数据由 AI 自动整理自网络公开信息，如涉及侵权请联系删除</span>
+  <span class="sep">·</span>
+  <span>请勿用于任何商业用途</span>
+</footer>
+
+</body>
+</html>
