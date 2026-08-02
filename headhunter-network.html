@@ -555,20 +555,20 @@
   #site-footer .brand { color: var(--text-secondary); font-weight: 600; letter-spacing: .02em; }
   #site-footer .sep { opacity: .45; }
 
-  /* ====== WATERMARK (subtle attribution) ====== */
+  /* ====== WATERMARK (full-page subtle attribution) ====== */
   .kg-watermark {
     position: fixed;
-    right: 12px;
-    bottom: 34px;
-    font-size: 12px;
-    letter-spacing: .1em;
-    color: var(--text-muted);
-    opacity: .12;
+    inset: 0;
+    z-index: 0;
     pointer-events: none;
     user-select: none;
-    z-index: 14;
-    white-space: nowrap;
-    transition: opacity .35s;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='320'%20height='180'%3E%3Ctext%20x='50%25'%20y='50%25'%20fill='rgba(148%2C163%2C184%2C0.16)'%20font-size='13'%20font-style='italic'%20font-family='system-ui%2CPingFang%20SC%2CMicrosoft%20YaHei%2Csans-serif'%20text-anchor='middle'%20dominant-baseline='middle'%20transform='rotate(-30%20160%2090)'%3E%E7%9F%A5%E8%A1%8C%E6%97%85%E4%BA%BA%E7%9A%84%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1%3C/text%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 320px 180px;
+    opacity: 1;
+  }
+  [data-theme="light"] .kg-watermark {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='320'%20height='180'%3E%3Ctext%20x='50%25'%20y='50%25'%20fill='rgba(100%2C116%2C139%2C0.13)'%20font-size='13'%20font-style='italic'%20font-family='system-ui%2CPingFang%20SC%2CMicrosoft%20YaHei%2Csans-serif'%20text-anchor='middle'%20dominant-baseline='middle'%20transform='rotate(-30%20160%2090)'%3E%E7%9F%A5%E8%A1%8C%E6%97%85%E4%BA%BA%E7%9A%84%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1%3C/text%3E%3C/svg%3E");
   }
 </style>
 </head>
@@ -2141,12 +2141,11 @@ if (typeof d3 === "undefined") {
 }
 </script>
 
-<!-- WATERMARK (subtle attribution) -->
-<div class="kg-watermark" aria-hidden="true">知行旅人的行业知识图谱</div>
-
+<!-- WATERMARK (full-page subtle attribution) -->
+<div class="kg-watermark" aria-hidden="true"></div>
 <!-- SITE FOOTER (disclaimer) -->
 <footer id="site-footer">
-  <span class="brand">知行旅人的行业知识图谱</span>
+  <a class="brand" href="index.html">知行旅人的行业知识图谱</a>
   <span class="sep">·</span>
   <span>本图谱由 AI 生成，仅供个人学习使用</span>
   <span class="sep">·</span>

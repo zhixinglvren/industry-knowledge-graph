@@ -14,6 +14,7 @@
     --text-secondary: #94a3b8;
     --text-muted: #64748b;
     --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.12);
     --accent: #3b82f6;
     --accent-soft: rgba(59,130,246,0.12);
   }
@@ -26,6 +27,7 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    padding-bottom: 46px;
   }
   header.hub {
     text-align: center;
@@ -96,13 +98,13 @@
     font-weight: 600;
   }
   footer#site-footer {
-    flex: 0 0 auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px 10px;
-    padding: 14px 18px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    padding: 5px 18px;
+    min-height: 28px;
     font-size: 11px;
     line-height: 1.5;
     color: var(--text-muted);
@@ -110,20 +112,61 @@
     border-top: 1px solid var(--border);
     text-align: center;
   }
-  footer#site-footer .brand { color: var(--text-secondary); font-weight: 600; }
+  footer#site-footer .footer-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+  }
+  footer#site-footer .brand {
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity .25s, color .25s;
+  }
+  footer#site-footer .brand:hover { color: var(--text-primary); text-decoration: underline; }
   footer#site-footer .sep { opacity: .45; }
+  #theme-btn {
+    position: fixed;
+    top: 14px; right: 16px;
+    z-index: 10;
+    font-size: 12px; padding: 6px 14px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: transparent;
+    color: var(--text-secondary); cursor: pointer;
+    transition: all .2s; font-family: inherit;
+  }
+  #theme-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
+  /* ====== WATERMARK (full-page subtle attribution) ====== */
   .kg-watermark {
     position: fixed;
-    right: 12px;
-    bottom: 70px;
-    font-size: 12px;
-    letter-spacing: .1em;
-    color: var(--text-muted);
-    opacity: .12;
+    inset: 0;
+    z-index: 0;
     pointer-events: none;
     user-select: none;
-    z-index: 5;
-    white-space: nowrap;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27320%27%20height%3D%27180%27%3E%3Ctext%20x%3D%2750%25%27%20y%3D%2750%25%27%20fill%3D%27rgba%28148%2C163%2C184%2C0.16%29%27%20font-size%3D%2713%27%20font-style%3D%27italic%27%20font-family%3D%27system-ui%2CPingFang%20SC%2CMicrosoft%20YaHei%2Csans-serif%27%20text-anchor%3D%27middle%27%20dominant-baseline%3D%27middle%27%20transform%3D%27rotate%28-30%20160%2090%29%27%3E%E7%9F%A5%E8%A1%8C%E6%97%85%E4%BA%BA%E7%9A%84%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1%3C%2Ftext%3E%3C%2Fsvg%3E");
+    background-repeat: repeat;
+    background-size: 320px 180px;
+    opacity: 1;
+  }
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-hover: #f1f5f9;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #6b7280;
+    --border: rgba(0,0,0,0.06);
+    --border-strong: rgba(0,0,0,0.12);
+    --accent: #2563eb;
+  }
+  [data-theme="light"] body {
+    background: radial-gradient(1200px 600px at 50% -10%, #e2e8f0 0%, var(--bg) 60%);
+  }
+  [data-theme="light"] .kg-watermark {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27320%27%20height%3D%27180%27%3E%3Ctext%20x%3D%2750%25%27%20y%3D%2750%25%27%20fill%3D%27rgba%28100%2C116%2C139%2C0.13%29%27%20font-size%3D%2713%27%20font-style%3D%27italic%27%20font-family%3D%27system-ui%2CPingFang%20SC%2CMicrosoft%20YaHei%2Csans-serif%27%20text-anchor%3D%27middle%27%20dominant-baseline%3D%27middle%27%20transform%3D%27rotate%28-30%20160%2090%29%27%3E%E7%9F%A5%E8%A1%8C%E6%97%85%E4%BA%BA%E7%9A%84%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1%3C%2Ftext%3E%3C%2Fsvg%3E");
   }
 </style>
 </head>
@@ -133,40 +176,41 @@
   <h1>知行旅人的行业知识图谱</h1>
   <div class="sub">由 AI 自动整理网络公开信息生成的交互式行业知识图谱合集<br>覆盖行业总览、关系网络、业务架构与业务流程四个视图</div>
   <div class="tag">持续补充中 · 欢迎按需扩展更多行业</div>
+  <button id="theme-btn">🌙 暗色模式</button>
 </header>
 
 <main class="grid">
-  <a class="card" href="financial-network.html">
-    <div class="ic">💰</div>
-    <div class="name">金融行业知识图谱</div>
-    <div class="desc">市场参与者、核心系统，以及业务流 / 数据流 / 资金流 / 监管报送关系。</div>
-    <div class="go">查看图谱 →</div>
-  </a>
-  <a class="card" href="medical-network.html">
-    <div class="ic">🏥</div>
-    <div class="name">医疗行业知识图谱</div>
-    <div class="desc">医疗机构、药企、支付方与监管机构之间的协作与监管关系。</div>
-    <div class="go">查看图谱 →</div>
-  </a>
-  <a class="card" href="manufacturing-network.html">
-    <div class="ic">🏭</div>
-    <div class="name">制造业行业知识图谱</div>
-    <div class="desc">从研发、供应链、生产到交付的全链路参与者与流转关系。</div>
-    <div class="go">查看图谱 →</div>
-  </a>
-  <a class="card" href="new-energy-network.html">
-    <div class="ic">⚡</div>
-    <div class="name">新能源行业知识图谱</div>
-    <div class="desc">从材料、制造、建设到发电、调度与电力交易的全链路协同关系。</div>
-    <div class="go">查看图谱 →</div>
-  </a>
-  <a class="card" href="ai-network.html">
+<a class="card" href="ai-network.html">
     <div class="ic">🤖</div>
     <div class="name">AI 行业知识图谱</div>
     <div class="desc">模型、算力、数据、应用与生态之间的依存与协作关系。</div>
     <div class="go">查看图谱 →</div>
   </a>
-  <a class="card" href="headhunter-network.html">
+<a class="card" href="medical-network.html">
+    <div class="ic">🏥</div>
+    <div class="name">医疗行业知识图谱</div>
+    <div class="desc">医疗机构、药企、支付方与监管机构之间的协作与监管关系。</div>
+    <div class="go">查看图谱 →</div>
+  </a>
+<a class="card" href="financial-network.html">
+    <div class="ic">💰</div>
+    <div class="name">金融行业知识图谱</div>
+    <div class="desc">市场参与者、核心系统，以及业务流 / 数据流 / 资金流 / 监管报送关系。</div>
+    <div class="go">查看图谱 →</div>
+  </a>
+<a class="card" href="new-energy-network.html">
+    <div class="ic">⚡</div>
+    <div class="name">新能源行业知识图谱</div>
+    <div class="desc">从材料、制造、建设到发电、调度与电力交易的全链路协同关系。</div>
+    <div class="go">查看图谱 →</div>
+  </a>
+<a class="card" href="manufacturing-network.html">
+    <div class="ic">🏭</div>
+    <div class="name">制造业行业知识图谱</div>
+    <div class="desc">从研发、供应链、生产到交付的全链路参与者与流转关系。</div>
+    <div class="go">查看图谱 →</div>
+  </a>
+<a class="card" href="headhunter-network.html">
     <div class="ic">🕵️</div>
     <div class="name">猎头行业知识图谱</div>
     <div class="desc">人才寻访过程中的客户、候选人与顾问关系网络。</div>
@@ -174,17 +218,37 @@
   </a>
 </main>
 
-<div class="kg-watermark" aria-hidden="true">知行旅人的行业知识图谱</div>
-
+<!-- WATERMARK (full-page subtle attribution) -->
+<div class="kg-watermark" aria-hidden="true"></div>
 <footer id="site-footer">
-  <span class="brand">知行旅人的行业知识图谱</span>
-  <span class="sep">·</span>
-  <span>本图谱由 AI 生成，仅供个人学习使用</span>
-  <span class="sep">·</span>
-  <span>数据由 AI 自动整理自网络公开信息，如涉及侵权请联系删除</span>
-  <span class="sep">·</span>
-  <span>请勿用于任何商业用途</span>
+  <div class="footer-inner">
+    <a class="brand" href="index.html">知行旅人的行业知识图谱</a>
+    <span class="sep">·</span>
+    <span>本图谱由 AI 生成，仅供个人学习使用</span>
+    <span class="sep">·</span>
+    <span>数据由 AI 自动整理自网络公开信息，如涉及侵权请联系删除</span>
+    <span class="sep">·</span>
+    <span>请勿用于任何商业用途</span>
+  </div>
 </footer>
+
+<script>
+// THEME TOGGLE（与行业页共用 fm-theme，切换后各页一致）
+(function () {
+  const saved = localStorage.getItem("fm-theme") || "dark";
+  document.documentElement.setAttribute("data-theme", saved);
+  const btn = document.getElementById("theme-btn");
+  const update = (t) => { btn.textContent = t === "dark" ? "🌙 暗色模式" : "☀ 亮色模式"; };
+  update(saved);
+  btn.addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("fm-theme", next);
+    update(next);
+  });
+})();
+</script>
 
 </body>
 </html>
