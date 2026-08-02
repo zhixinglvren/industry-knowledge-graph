@@ -4,3 +4,5 @@
 # 开发/临时文件（不发布）
 _check.js
 build_manufacturing.py
+build_new_energy.py
+validate_new_energy.py

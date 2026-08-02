@@ -395,10 +395,33 @@
   .role-tl-item .ds { font-size: 12px; color: var(--text-secondary); }
 
   @media (max-width: 768px) {
-    aside { width: 100%; min-width: 0; height: auto; max-height: 35vh; }
-    #sidebar-toggle { display: none; }
+    /* 移动端：侧边栏改为可折叠顶部栏目，内容区占满剩余高度（修复原横向 flex 把视图挤压到 0 宽） */
+    #body-wrap { flex-direction: column; }
+    aside { width: 100%; min-width: 0; height: auto; max-height: 32vh; }
+    aside.collapsed { width: 100%; min-width: 0; height: 0; min-height: 0; max-height: 0; padding: 0; border: none; overflow: hidden; }
+    #sidebar-toggle { display: flex; left: auto; right: 8px; top: 8px; width: 28px; height: 28px; border-radius: 6px; font-size: 12px; }
     #search-box { left: 8px; top: 8px; }
-    #node-search { width: 180px; }
+    #node-search { width: calc(100vw - 56px); max-width: 240px; }
+    /* 触屏手势：启用 SVG 平移/缩放，避免被浏览器滚动劫持 */
+    #view-graph, #view-graph svg,
+    #view-arch, #view-arch svg,
+    #view-flow, #view-flow svg { touch-action: none; }
+    /* 顶栏横向可滚动，避免按钮被挤压换行 */
+    #topbar { overflow-x: auto; flex-wrap: nowrap; }
+    #topbar .brand { display: none; }
+    #topbar .view-btn { padding: 6px 10px; font-size: 11px; white-space: nowrap; }
+    #theme-btn { padding: 6px 10px; font-size: 11px; }
+    /* 详情面板改为底部抽屉，移动端更好操作 */
+    #detail-panel {
+      top: auto; bottom: 0; right: 0; left: 0; width: 100%;
+      max-height: 70vh; border-radius: 16px 16px 0 0;
+    }
+    @keyframes panelSlideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    /* 缩放/图例按钮缩小并贴边，避免相互遮挡 */
+    #controls, #arch-controls, #flow-controls { bottom: 12px; right: 12px; gap: 4px; }
+    #controls .ctrl-btn, #arch-controls button, #flow-controls button { width: 30px; height: 30px; font-size: 13px; }
+    #edge-toggle { bottom: 12px; left: 12px; max-width: 60vw; }
+    #edge-toggle button { padding: 4px 8px; font-size: 10px; }
   }
 
   /* ====== DETAIL PANEL ====== */
@@ -2213,6 +2236,52 @@ roleInitialized = true;
   <span class="sep">·</span>
   <span>请勿用于任何商业用途</span>
 </footer>
+
+<script>
+/* 关系网络：切换/旋转到该视图后自动适配缩放（基于 viewBox，跨文件通用） */
+(function () {
+  function fitGraph() {
+    if (typeof graphState === "undefined" || !graphState || !graphState.svg) return;
+    var svg = graphState.svg, zoom = graphState.zoom, nodeEls = graphState.nodeEls;
+    var vb = (svg.attr("viewBox") || "0 0 1000 600").split(/[ ,]/).map(Number);
+    var W = vb[2] || 1000, H = vb[3] || 600;
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, n = 0;
+    nodeEls.each(function () {
+      var t = this.getAttribute("transform");
+      if (!t) return;
+      var m = t.match(/translate\(([-\d.]+)[ ,]([-\d.]+)\)/);
+      if (!m) return;
+      var x = +m[1], y = +m[2];
+      if (x - 26 < minX) minX = x - 26;
+      if (y - 26 < minY) minY = y - 26;
+      if (x + 26 > maxX) maxX = x + 26;
+      if (y + 26 > maxY) maxY = y + 26;
+      n++;
+    });
+    if (n === 0) return;
+    var bw = maxX - minX, bh = maxY - minY, pad = 48;
+    var k = Math.min((W - pad) / bw, (H - pad) / bh, 2.2);
+    if (!isFinite(k) || k <= 0) k = 1;
+    var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    var tx = W / 2 - k * cx, ty = H / 2 - k * cy;
+    svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
+  }
+  document.querySelectorAll("#topbar .view-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (btn.dataset.view === "graph") { setTimeout(fitGraph, 700); setTimeout(fitGraph, 1600); }
+    });
+  });
+  var rt;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () {
+      var g = document.getElementById("view-graph");
+      if (g && g.classList.contains("active")) setTimeout(fitGraph, 300);
+    }, 400);
+  });
+  window.fitGraphToView = fitGraph;
+})();
+</script>
 
 </body>
 </html>
