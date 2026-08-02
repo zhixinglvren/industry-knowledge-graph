@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI 行业知识图谱</title>
 <script src="https://d3js.org/d3.v7.min.js"></script>
+<script id="kg-theme-early">(function(){var t=localStorage.getItem("kg-theme")||"dark";document.documentElement.setAttribute("data-theme",t);})();</script>
 <style>
   /* ============================================================
      THEME: DARK (default)
@@ -547,8 +548,8 @@
   <span class="brand">🧠 AI 行业知识图谱</span>
   <button class="view-btn active" data-view="role">📊 行业总览</button>
   <button class="view-btn" data-view="graph">🔗 关系网络</button>
-  <button class="view-btn" data-view="arch">🏗 技术栈架构</button>
-  <button class="view-btn" data-view="flow">🔄 模型生命周期</button>
+  <button class="view-btn" data-view="arch">🏗 技术架构</button>
+  <button class="view-btn" data-view="flow">🔄 模型周期</button>
   <span class="spacer"></span>
   <button id="theme-btn" title="切换亮色/暗色模式">🌙</button>
 </div>
@@ -1012,19 +1013,26 @@ const icons = {
 // THEME TOGGLE
 // ==========================================================
 (function(){
-  const saved = localStorage.getItem("ai-theme") || "dark";
+  const saved = localStorage.getItem("kg-theme") || "dark";
   document.documentElement.setAttribute("data-theme", saved);
   updateThemeBtn(saved);
   document.getElementById("theme-btn").addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme");
     const next = cur === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("ai-theme", next);
+    localStorage.setItem("kg-theme", next);
     updateThemeBtn(next);
   });
   function updateThemeBtn(t) {
     document.getElementById("theme-btn").textContent = t === "dark" ? "🌙" : "☀";
   }
+  window.addEventListener("storage", (e) => {
+    if (e.key === "kg-theme") {
+      const t = e.newValue || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+      updateThemeBtn(t);
+    }
+  });
 })();
 
 // ==========================================================

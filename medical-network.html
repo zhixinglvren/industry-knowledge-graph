@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>医疗行业知识图谱</title>
 <script src="https://d3js.org/d3.v7.min.js"></script>
+<script id="kg-theme-early">(function(){var t=localStorage.getItem("kg-theme")||"dark";document.documentElement.setAttribute("data-theme",t);})();</script>
 <style>
   /* ============================================================
      THEME: DARK (default)
@@ -979,19 +980,26 @@ const typeNames = { business:"业务流", data:"数据流", fund:"支付结算",
 // THEME TOGGLE
 // ==========================================================
 (function(){
-  const saved = localStorage.getItem("med-theme") || "dark";
+  const saved = localStorage.getItem("kg-theme") || "dark";
   document.documentElement.setAttribute("data-theme", saved);
   updateThemeBtn(saved);
   document.getElementById("theme-btn").addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme");
     const next = cur === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("med-theme", next);
+    localStorage.setItem("kg-theme", next);
     updateThemeBtn(next);
   });
   function updateThemeBtn(t) {
     document.getElementById("theme-btn").textContent = t === "dark" ? "🌙" : "☀";
   }
+  window.addEventListener("storage", (e) => {
+    if (e.key === "kg-theme") {
+      const t = e.newValue || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+      updateThemeBtn(t);
+    }
+  });
 })();
 
 // ==========================================================

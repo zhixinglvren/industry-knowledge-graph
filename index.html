@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>行业知识图谱</title>
 <meta name="description" content="由 AI 生成的行业知识图谱合集，仅供个人学习使用。">
+<script id="kg-theme-early">(function(){var t=localStorage.getItem("kg-theme")||"dark";document.documentElement.setAttribute("data-theme",t);})();</script>
 <style>
   :root {
     --bg: #0b1120;
@@ -133,7 +134,9 @@
     position: fixed;
     top: 14px; right: 16px;
     z-index: 10;
-    font-size: 12px; padding: 6px 14px; border-radius: 6px;
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; padding: 0; border-radius: 8px;
     border: 1px solid var(--border-strong); background: transparent;
     color: var(--text-secondary); cursor: pointer;
     transition: all .2s; font-family: inherit;
@@ -176,7 +179,7 @@
   <h1>行业知识图谱</h1>
   <div class="sub">由 AI 自动整理网络公开信息生成的交互式行业知识图谱合集<br>覆盖行业总览、关系网络、业务架构与业务流程四个视图</div>
   <div class="tag">持续补充中 · 欢迎按需扩展更多行业</div>
-  <button id="theme-btn">🌙 暗色模式</button>
+  <button id="theme-btn" title="切换亮色/暗色模式">🌙</button>
 </header>
 
 <main class="grid">
@@ -233,19 +236,27 @@
 </footer>
 
 <script>
-// THEME TOGGLE（与行业页共用 fm-theme，切换后各页一致）
+// THEME TOGGLE（全局共享 kg-theme，切换一次所有页面生效）
 (function () {
-  const saved = localStorage.getItem("fm-theme") || "dark";
+  const KEY = "kg-theme";
+  const saved = localStorage.getItem(KEY) || "dark";
   document.documentElement.setAttribute("data-theme", saved);
   const btn = document.getElementById("theme-btn");
-  const update = (t) => { btn.textContent = t === "dark" ? "🌙 暗色模式" : "☀ 亮色模式"; };
+  const update = (t) => { btn.textContent = t === "dark" ? "🌙" : "☀"; };
   update(saved);
   btn.addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme");
     const next = cur === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("fm-theme", next);
+    localStorage.setItem(KEY, next);
     update(next);
+  });
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY) {
+      const t = e.newValue || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+      update(t);
+    }
   });
 })();
 </script>
