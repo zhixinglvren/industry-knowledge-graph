@@ -150,10 +150,12 @@
   }
   #topbar .spacer { flex: 1; }
   #theme-btn {
-    font-size: 12px; padding: 6px 14px; border-radius: 6px;
+    width: 34px; height: 34px; padding: 0; border-radius: 8px;
     border: 1px solid var(--border-strong); background: transparent;
     color: var(--text-secondary); cursor: pointer;
     transition: all 0.2s; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 15px; line-height: 1;
   }
   #theme-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
 
@@ -413,7 +415,7 @@
   @media (max-width: 768px) {
     /* 移动端：侧边栏改为可折叠顶部栏目，内容区占满剩余高度（修复原横向 flex 把视图挤压到 0 宽） */
     #body-wrap { flex-direction: column; }
-    aside { width: 100%; min-width: 0; height: auto; max-height: 32vh; }
+    aside { width: 100%; min-width: 0; height: auto; max-height: none; z-index: 11; position: relative; flex-shrink: 0; }
     aside.collapsed { width: 100%; min-width: 0; height: 0; min-height: 0; max-height: 0; padding: 0; border: none; overflow: hidden; }
     #sidebar-toggle { display: flex; left: auto; right: 8px; top: 8px; width: 28px; height: 28px; border-radius: 6px; font-size: 12px; }
     #search-box { left: 8px; top: 8px; }
@@ -426,7 +428,7 @@
     #topbar { overflow-x: auto; flex-wrap: nowrap; }
     #topbar .brand { display: none; }
     #topbar .view-btn { padding: 6px 10px; font-size: 11px; white-space: nowrap; }
-    #theme-btn { padding: 6px 10px; font-size: 11px; }
+    #theme-btn { width: 32px; height: 32px; padding: 0; font-size: 15px; flex-shrink: 0; }
     /* 详情面板改为底部抽屉，移动端更好操作 */
     #detail-panel {
       top: auto; bottom: 0; right: 0; left: 0; width: 100%;
@@ -441,9 +443,9 @@
 
     /* === 移动端样式优化 v2：双模式适配 === */
     /* 顶栏紧凑化 */
-    #topbar { padding: 6px 8px; gap: 4px; }
+    #topbar { padding: 6px 10px; gap: 4px; flex-wrap: wrap; }
     #topbar .view-btn { padding: 5px 8px; font-size: 10.5px; }
-    #theme-btn { padding: 5px 8px; font-size: 10.5px; }
+    #theme-btn { width: 30px; height: 30px; padding: 0; font-size: 14px; flex-shrink: 0; }
     /* 侧栏更紧凑 */
     aside section { padding: 10px 12px; }
     aside section h3 { font-size: 10px; margin-bottom: 6px; letter-spacing: 0.05em; }
@@ -626,7 +628,7 @@
   <button class="view-btn" data-view="arch">🏗 业务架构</button>
   <button class="view-btn" data-view="flow">🔄 业务流程</button>
   <span class="spacer"></span>
-  <button id="theme-btn">🌙 暗色模式</button>
+  <button id="theme-btn" title="切换亮色/暗色模式">🌙</button>
 </div>
 
 <!-- BODY -->
@@ -952,7 +954,7 @@ const typeNames = { business:"业务流", data:"数据流", fund:"资金流", re
     updateThemeBtn(next);
   });
   function updateThemeBtn(t) {
-    document.getElementById("theme-btn").textContent = t === "dark" ? "🌙 暗色模式" : "☀ 亮色模式";
+    document.getElementById("theme-btn").textContent = t === "dark" ? "🌙" : "☀";
   }
 })();
 
