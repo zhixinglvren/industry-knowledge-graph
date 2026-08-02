@@ -6,3 +6,7 @@ _check.js
 build_manufacturing.py
 build_new_energy.py
 validate_new_energy.py
+check_js.py
+check_watermark.py
+optimize_mobile.py
+optimize_v2.py

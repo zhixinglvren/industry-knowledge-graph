@@ -438,6 +438,50 @@
     #controls .ctrl-btn, #arch-controls button, #flow-controls button { width: 30px; height: 30px; font-size: 13px; }
     #edge-toggle { bottom: 12px; left: 12px; max-width: 60vw; }
     #edge-toggle button { padding: 4px 8px; font-size: 10px; }
+
+    /* === 移动端样式优化 v2：双模式适配 === */
+    /* 顶栏紧凑化 */
+    #topbar { padding: 6px 8px; gap: 4px; }
+    #topbar .view-btn { padding: 5px 8px; font-size: 10.5px; }
+    #theme-btn { padding: 5px 8px; font-size: 10.5px; }
+    /* 侧栏更紧凑 */
+    aside section { padding: 10px 12px; }
+    aside section h3 { font-size: 10px; margin-bottom: 6px; letter-spacing: 0.05em; }
+    .legend-group { margin-bottom: 8px; }
+    .legend-group h4 { font-size: 11px; margin-bottom: 4px; }
+    .legend-item { font-size: 11px; padding: 1px 0; }
+    .legend-line { width: 16px; }
+    /* Role 视图卡片字号缩小 */
+    .role-card { padding: 12px 14px; margin-bottom: 10px; border-radius: 10px; }
+    .role-card h2 { font-size: 16px; }
+    .role-card h3 { font-size: 13px; }
+    .role-card .stat-num { font-size: 20px; }
+    .role-card .stat-label { font-size: 10px; }
+    .role-card p { font-size: 12px; line-height: 1.5; }
+    .role-tl-item { padding: 6px 0; gap: 8px; }
+    .role-tl-item .yr { font-size: 11px; min-width: 42px; }
+    .role-tl-item .ev { font-size: 11px; min-width: 0; flex: 1; }
+    .role-tl-item .ds { font-size: 10px; line-height: 1.4; }
+    .role-hosp-list li { font-size: 12px; padding: 4px 0; }
+    /* 详情面板在移动端更易操作 */
+    #detail-panel { font-size: 13px; }
+    #detail-panel .dp-header { padding: 14px 16px 12px; }
+    #detail-panel .dp-name { font-size: 15px; }
+    #detail-panel .dp-sub { font-size: 11px; }
+    #detail-panel .dp-desc { font-size: 12px; line-height: 1.5; }
+    /* 底部 footer 缩小 */
+    #site-footer { padding: 4px 10px; font-size: 10px; min-height: 26px; }
+    #site-footer .footer-inner { gap: 3px 6px; font-size: 10px; }
+    /* 触摸目标不小于 28px */
+    #sidebar-toggle, #controls .ctrl-btn, #arch-controls button, #flow-controls button { min-width: 28px; min-height: 28px; }
+    /* 亮色模式移动端：背景更柔，避免过白刺眼 */
+    [data-theme="light"] body { background: linear-gradient(180deg, #f1f5f9 0%, #f8fafc 60%); }
+    [data-theme="light"] #topbar { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border-bottom-color: rgba(0, 0, 0, 0.06); }
+    [data-theme="light"] aside { background: var(--surface); border-right-color: var(--border); }
+    [data-theme="light"] #site-footer { background: var(--surface); border-top-color: var(--border); }
+    [data-theme="light"] .role-card { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
+    /* 暗色模式移动端：背景更柔和 */
+    [data-theme="dark"] body { background: linear-gradient(180deg, #0a1018 0%, #0b1120 60%); }
   }
 
   /* ====== DETAIL PANEL ====== */
@@ -1688,15 +1732,10 @@ document.querySelectorAll("#topbar .view-btn").forEach(btn => {
     searchBox.classList.toggle("visible", isGraph);
     const sidebar = document.getElementById("sidebar");
     const toggleBtn = document.getElementById("sidebar-toggle");
-    if (isFlow || isRole) {
-      sidebar.classList.add("collapsed");
-      toggleBtn.classList.add("collapsed");
-      toggleBtn.textContent = "▶";
-    } else {
-      sidebar.classList.remove("collapsed");
-      toggleBtn.classList.remove("collapsed");
-      toggleBtn.textContent = "◀";
-    }
+    // 默认折叠：所有视图均不展开图例，仅当用户主动点击 ▶ 按钮才展开
+    sidebar.classList.add("collapsed");
+    toggleBtn.classList.add("collapsed");
+    toggleBtn.textContent = "▶";
     if (isGraph && !graphInitialized) {
       if (typeof d3 !== "undefined") { initForceGraph(); }
       else {
@@ -2145,7 +2184,7 @@ if (typeof d3 === "undefined") {
 <div class="kg-watermark" aria-hidden="true"></div>
 <!-- SITE FOOTER (disclaimer) -->
 <footer id="site-footer">
-  <a class="brand" href="index.html">知行旅人的行业知识图谱</a>
+  <a class="brand" href="index.html">行业知识图谱</a>
   <span class="sep">·</span>
   <span>本图谱由 AI 生成，仅供个人学习使用</span>
   <span class="sep">·</span>
