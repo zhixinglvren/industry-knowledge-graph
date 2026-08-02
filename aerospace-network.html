@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>航空航天行业知识图谱</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script id="kg-theme-early">(function(){var t=localStorage.getItem("kg-theme")||"dark";document.documentElement.setAttribute("data-theme",t);})();</script>
+<style>
+  /* ============================================================
+     THEME: DARK (default)
+     ============================================================ */
+  :root {
+    --bg: #0b1120;
+    --surface: #151d2e;
+    --surface-hover: #1e293b;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border: rgba(255,255,255,0.06);
+    --border-strong: rgba(255,255,255,0.12);
+    --row-stripe: rgba(255,255,255,0.03);
+    --participant: #3b82f6;
+    --participant-glow: rgba(59,130,246,0.35);
+    --system: #f59e0b;
+    --system-glow: rgba(245,158,11,0.35);
+    --edge-business: #475569;
+    --edge-data: #0891b2;
+    --edge-fund: #059669;
+    --edge-regulatory: #dc2626;
+    --edge-instruction: #d97706;
+    --btn-bg: rgba(21,29,46,0.8);
+    --tooltip-bg: rgba(15,23,42,0.95);
+    --badge-participant: #60a5fa;
+    --badge-system: #fbbf24;
+    --accent-blue: rgba(59,130,246,0.5);
+    --focus-ring: rgba(59,130,246,0.4);
+    --arch-bg: #0b1120;
+    --arch-node-participant-bg: #1e3a5f;
+    --arch-node-system-bg: #3d2e0a;
+    --arch-node-participant-stroke: #3b82f6;
+    --arch-node-system-stroke: #f59e0b;
+    --arch-node-text: #e2e8f0;
+    --arch-node-sub: #94a3b8;
+    --arch-lane-l1: rgba(59,130,246,0.06);
+    --arch-lane-l2: rgba(245,158,11,0.06);
+    --arch-lane-l3: rgba(239,68,68,0.04);
+    --arch-lane-l4: rgba(16,185,129,0.04);
+    --arch-lane-l5: rgba(139,92,246,0.04);
+    --arch-lane-l1-border: rgba(59,130,246,0.15);
+    --arch-lane-l2-border: rgba(245,158,11,0.15);
+    --arch-lane-l3-border: rgba(239,68,68,0.15);
+    --arch-lane-l4-border: rgba(16,185,129,0.15);
+    --arch-lane-l5-border: rgba(139,92,246,0.15);
+  }
+
+  /* ============================================================
+     THEME: LIGHT
+     ============================================================ */
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-hover: #f1f5f9;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #6b7280;
+    --border: rgba(0,0,0,0.06);
+    --border-strong: rgba(0,0,0,0.12);
+    --row-stripe: rgba(0,0,0,0.04);
+    --participant: #2563eb;
+    --participant-glow: rgba(37,99,235,0.2);
+    --system: #d97706;
+    --system-glow: rgba(217,119,6,0.2);
+    --edge-business: #94a3b8;
+    --edge-data: #0e7490;
+    --edge-fund: #047857;
+    --edge-regulatory: #dc2626;
+    --edge-instruction: #d97706;
+    --btn-bg: rgba(255,255,255,0.9);
+    --tooltip-bg: rgba(255,255,255,0.96);
+    --badge-participant: #2563eb;
+    --badge-system: #d97706;
+    --accent-blue: rgba(37,99,235,0.4);
+    --focus-ring: rgba(37,99,235,0.3);
+    --arch-bg: #f8fafc;
+    --arch-node-participant-bg: #dbeafe;
+    --arch-node-system-bg: #fef3c7;
+    --arch-node-participant-stroke: #2563eb;
+    --arch-node-system-stroke: #d97706;
+    --arch-node-text: #0f172a;
+    --arch-node-sub: #64748b;
+    --arch-lane-l1: rgba(59,130,246,0.04);
+    --arch-lane-l2: rgba(245,158,11,0.04);
+    --arch-lane-l3: rgba(239,68,68,0.03);
+    --arch-lane-l4: rgba(16,185,129,0.03);
+    --arch-lane-l5: rgba(139,92,246,0.03);
+    --arch-lane-l1-border: rgba(59,130,246,0.2);
+    --arch-lane-l2-border: rgba(245,158,11,0.2);
+    --arch-lane-l3-border: rgba(239,68,68,0.15);
+    --arch-lane-l4-border: rgba(16,185,129,0.15);
+    --arch-lane-l5-border: rgba(139,92,246,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    transition: background 0.35s, color 0.35s;
+  }
+
+  /* ====== Global Scrollbar ====== */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+  * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+  /* ====== Focus ====== */
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* ====== TOP BAR ====== */
+  #topbar {
+    height: 46px; min-height: 46px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 20px;
+    gap: 4px; z-index: 20;
+    transition: background 0.35s, border-color 0.35s;
+  }
+  #topbar .brand {
+    font-size: 14px; font-weight: 600; color: var(--text-primary);
+    margin-right: 24px; letter-spacing: 0.02em;
+  }
+  #topbar .view-btn {
+    font-size: 12px; padding: 6px 16px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: transparent;
+    color: var(--text-secondary); cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+  #topbar .view-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
+  #topbar .view-btn.active {
+    color: var(--text-primary); background: var(--accent-blue);
+    border-color: var(--accent-blue);
+  }
+  #topbar .spacer { flex: 1; }
+  #theme-btn {
+    width: 34px; height: 34px; padding: 0; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: transparent;
+    color: var(--text-secondary); cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 15px; line-height: 1;
+  }
+  #theme-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
+
+  /* ====== BODY ====== */
+  #body-wrap { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+  /* ====== SIDEBAR ====== */
+  aside {
+    width: 280px; min-width: 280px; height: 100%;
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; z-index: 10; overflow-y: auto;
+    transition: width 0.3s, background 0.35s, border-color 0.35s;
+  }
+  aside.collapsed { width: 0; min-width: 0; overflow: hidden; border: none; }
+  #sidebar-toggle {
+    position: absolute; left: 280px; top: 56px; z-index: 30;
+    width: 22px; height: 50px; border-radius: 0 6px 6px 0;
+    border: 1px solid var(--border-strong); border-left: none;
+    background: var(--surface); color: var(--text-muted); cursor: pointer;
+    font-size: 12px; display: flex; align-items: center; justify-content: center;
+    transition: left 0.3s, background 0.35s;
+  }
+  #sidebar-toggle.collapsed { left: 0; }
+
+  aside section { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  aside section h3 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  .legend-group { margin-bottom: 12px; }
+  .legend-group:last-child { margin-bottom: 0; }
+  .legend-group h4 { font-size: 12px; font-weight: 500; color: var(--text-primary); margin-bottom: 5px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); padding: 2px 0; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-dot.participant { background: var(--participant); box-shadow: 0 0 6px var(--participant-glow); }
+  .legend-dot.system { background: var(--system); box-shadow: 0 0 6px var(--system-glow); }
+  .legend-line { width: 20px; height: 2px; flex-shrink: 0; border-radius: 1px; }
+  .legend-line.business { background: var(--edge-business); }
+  .legend-line.data { background: var(--edge-data); }
+  .legend-line.fund { background: var(--edge-fund); }
+  .legend-line.regulatory { background: var(--edge-regulatory); }
+  .legend-line.instruction { background: var(--edge-instruction); }
+
+  .layer-legend { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .layer-legend .swatch { width: 18px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .layer-legend .swatch.L1 { background: var(--arch-lane-l1-border); }
+  .layer-legend .swatch.L2 { background: var(--arch-lane-l2-border); }
+  .layer-legend .swatch.L3 { background: var(--arch-lane-l3-border); }
+  .layer-legend .swatch.L4 { background: var(--arch-lane-l4-border); }
+  .layer-legend .swatch.L5 { background: var(--arch-lane-l5-border); }
+
+  /* ====== VIEW CONTAINERS ====== */
+  .view { display: none; flex: 1; height: 100%; position: relative; }
+  .view.active { display: flex; }
+
+  /* ====== Pan/Zoom cursor ====== */
+  .pz-view { cursor: grab; }
+  .pz-view.pz-grabbing { cursor: grabbing; }
+
+  /* ====== Search box ====== */
+  #search-box {
+    position: absolute; top: 12px; left: 12px; z-index: 10;
+    display: none;
+  }
+  #search-box.visible { display: flex; align-items: center; gap: 6px; }
+  #node-search {
+    font-size: 13px; padding: 8px 14px 8px 32px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-primary); width: 260px; font-family: inherit;
+    backdrop-filter: blur(8px); transition: all 0.2s;
+  }
+  #node-search:focus { outline: none; border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+  #node-search::placeholder { color: var(--text-muted); }
+  #search-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    font-size: 13px; color: var(--text-muted); pointer-events: none;
+  }
+  #search-count {
+    font-size: 11px; color: var(--text-muted); white-space: nowrap;
+    background: var(--btn-bg); padding: 3px 8px; border-radius: 4px;
+    border: 1px solid var(--border); backdrop-filter: blur(8px);
+  }
+
+  /* ====== VIEW 1: FORCE GRAPH ====== */
+  #view-graph { cursor: grab; }
+  #view-graph:active { cursor: grabbing; }
+  #view-graph svg { width: 100%; height: 100%; }
+
+  /* Animated flow on selected links */
+  @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+  .link-selected-flow {
+    stroke-dasharray: 8 4;
+    animation: dashFlow 0.6s linear infinite;
+  }
+
+  .edge-label { font-size: 12px; fill: var(--text-secondary); pointer-events: none; text-anchor: middle; opacity: 0.85; font-weight: 500; }
+  .tooltip {
+    position: absolute; pointer-events: none;
+    background: var(--tooltip-bg); border: 1px solid var(--border-strong);
+    border-radius: 8px; padding: 10px 14px; font-size: 13px;
+    color: var(--text-primary); backdrop-filter: blur(12px);
+    max-width: 240px; opacity: 0; transition: opacity 0.15s; z-index: 20;
+  }
+  .tooltip .name { font-weight: 600; margin-bottom: 4px; }
+  .tooltip .category { font-size: 11px; color: var(--text-secondary); }
+
+  #controls { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 6px; z-index: 10; }
+  .ctrl-btn {
+    width: 34px; height: 34px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-secondary); font-size: 15px; cursor: pointer;
+    backdrop-filter: blur(8px); transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ctrl-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+  #edge-toggle { position: absolute; bottom: 20px; left: 20px; z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; }
+  #edge-toggle button {
+    font-size: 11px; padding: 5px 10px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-secondary); cursor: pointer;
+    backdrop-filter: blur(8px); transition: all 0.2s; font-family: inherit;
+  }
+  #edge-toggle button:hover { color: var(--text-primary); }
+  #edge-toggle button.active { color: var(--text-primary); border-color: var(--border-strong); }
+  #edge-toggle button[data-type="business"].active { background: rgba(71,85,105,0.3); border-color: var(--edge-business); }
+  #edge-toggle button[data-type="data"].active { background: rgba(8,145,178,0.25); border-color: var(--edge-data); }
+  #edge-toggle button[data-type="fund"].active { background: rgba(5,150,105,0.25); border-color: var(--edge-fund); }
+  #edge-toggle button[data-type="regulatory"].active { background: rgba(220,38,38,0.25); border-color: var(--edge-regulatory); }
+  #edge-toggle button[data-type="instruction"].active { background: rgba(217,119,6,0.25); border-color: var(--edge-instruction); }
+
+  /* ====== VIEW 2: ARCHITECTURE ====== */
+  #view-arch { overflow: hidden; background: var(--arch-bg); transition: background 0.35s; }
+  #view-arch svg { width: 100%; height: 100%; display: block; }
+
+  .arch-tooltip {
+    position: absolute; pointer-events: none;
+    background: var(--tooltip-bg); border: 1px solid var(--border-strong);
+    border-radius: 8px; padding: 12px 16px; font-size: 13px;
+    color: var(--text-primary); backdrop-filter: blur(12px);
+    max-width: 280px; opacity: 0; transition: opacity 0.15s; z-index: 25; line-height: 1.5;
+  }
+  .arch-tooltip .t-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .arch-tooltip .t-sub { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+  .arch-tooltip .t-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
+
+  #arch-controls { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 6px; z-index: 10; }
+  #arch-controls button {
+    width: 34px; height: 34px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-secondary); font-size: 15px; cursor: pointer;
+    backdrop-filter: blur(8px); transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #arch-controls button:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+  /* ====== VIEW 3: FLOW ====== */
+  #view-flow { overflow: hidden; background: var(--bg); transition: background 0.35s; }
+  #view-flow svg { width: 100%; height: 100%; display: block; }
+  .flow-tooltip {
+    position: absolute; pointer-events: none;
+    background: var(--tooltip-bg); border: 1px solid var(--border-strong);
+    border-radius: 8px; padding: 8px 12px; font-size: 12px;
+    color: var(--text-primary); backdrop-filter: blur(12px);
+    max-width: 220px; opacity: 0; transition: opacity 0.15s; z-index: 20;
+  }
+  .flow-tooltip .ft-label { font-weight: 600; margin-bottom: 2px; }
+  .flow-tooltip .ft-sub { font-size: 11px; color: var(--text-secondary); }
+  .flow-box { transition: fill-opacity 0.2s, stroke-opacity 0.2s; cursor: pointer; }
+  .flow-box:hover { fill-opacity: 0.35 !important; stroke-opacity: 0.8 !important; }
+  .flow-box.dimmed { fill-opacity: 0.08 !important; stroke-opacity: 0.15 !important; }
+  .flow-box.highlighted { fill-opacity: 0.45 !important; stroke-opacity: 1 !important; filter: drop-shadow(0 0 8px currentColor); }
+
+  .phase-header { cursor: pointer; }
+  .phase-header rect { transition: fill-opacity 0.2s, stroke-opacity 0.2s; }
+  .phase-header:hover rect { fill-opacity: 0.4 !important; }
+  .phase-header.active rect { fill-opacity: 0.55 !important; stroke: currentColor; stroke-width: 1.5; stroke-opacity: 0.85; }
+  .flow-arrow-anim.dimmed { stroke-opacity: 0.08 !important; }
+
+  #flow-controls { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 6px; z-index: 10; }
+  #flow-controls button {
+    width: 34px; height: 34px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--btn-bg);
+    color: var(--text-secondary); font-size: 15px; cursor: pointer;
+    backdrop-filter: blur(8px); transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #flow-controls button:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+  /* ====== Flow arrow animation ====== */
+  @keyframes flowDashAnim { to { stroke-dashoffset: -24; } }
+  .flow-arrow-anim {
+    stroke-dasharray: 8 6;
+    animation: flowDashAnim 0.7s linear infinite;
+  }
+
+  /* ====== VIEW 4: ROLE / 行业总览（HTML流式布局） ====== */
+  #view-role { display: none !important; overflow-y: auto; overflow-x: hidden; background: var(--bg); transition: background 0.35s; }
+  #view-role.active { display: block !important; }
+  .role-page { padding: 28px 32px 60px; max-width: 1200px; margin: 0 auto; }
+  .role-section { margin-bottom: 36px; }
+  .role-section-title { font-size: 18px; font-weight: 800; color: #fbbf24; margin: 0 0 14px; padding-bottom: 6px; border-bottom: 2px solid rgba(251,191,36,0.25); }
+  .role-section-title.s-blue { color: #60a5fa; border-color: rgba(96,165,250,0.25); }
+  .role-section-title.s-green { color: #34d399; border-color: rgba(52,211,153,0.25); }
+  .role-section-title.s-purple { color: #a78bfa; border-color: rgba(167,139,250,0.25); }
+  .role-section-title.s-red { color: #f87171; border-color: rgba(248,113,113,0.25); }
+
+  .role-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .role-ind-card { border-radius: 10px; padding: 16px 14px; border: 1px solid; }
+  .role-ind-card .name { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .role-ind-card .scale { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+  .role-ind-card .share { font-size: 11px; color: var(--text-secondary); font-weight: 500; margin-bottom: 4px; }
+  .role-ind-card .desc { font-size: 11px; color: var(--text-muted); }
+
+  .role-trend { margin-top: 14px; padding: 12px 16px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+  .role-trend p { margin: 0 0 6px; font-size: 13px; color: var(--text-secondary); font-weight: 500; line-height: 1.6; }
+  .role-trend p:last-child { margin-bottom: 0; }
+
+  .role-note { margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); font-weight: 500; line-height: 1.6; }
+
+  .syi-wrap { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .syi-center { border-radius: 12px; padding: 14px 28px; background: rgba(245,158,11,0.12); border: 2px solid #f59e0b; text-align: center; }
+  .syi-center .t { font-size: 18px; font-weight: 800; color: #fbbf24; }
+  .syi-center .s { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+  .syi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; width: 100%; }
+  .syi-node { border-radius: 10px; padding: 14px; border: 1px solid; text-align: center; }
+  .syi-node .label { font-size: 15px; font-weight: 700; }
+  .syi-node .sub { font-size: 11px; color: var(--text-secondary); font-weight: 500; margin-top: 3px; }
+  .syi-node .dsc { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .syi-node .arr { font-size: 12px; color: var(--text-secondary); margin-top: 6px; font-weight: 600; }
+
+  .role-tables { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .role-tbl-card { border-radius: 10px; border: 1px solid; overflow: hidden; }
+  .role-tbl-card .tbl-title { padding: 10px 16px; font-size: 15px; font-weight: 700; }
+  .role-tbl-card table { width: 100%; border-collapse: collapse; }
+  .role-tbl-card th, .role-tbl-card td { padding: 7px 12px; text-align: left; font-size: 13px; }
+  .role-tbl-card thead th { font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-strong); }
+  .role-tbl-card tbody tr:nth-child(odd) { background: var(--row-stripe); }
+  .role-tbl-card tbody td { color: var(--text-secondary); }
+
+  .role-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .role-two-col { grid-template-columns: 1fr; } }
+
+  .role-hosp-list { list-style: none; padding: 0; margin: 0; }
+  .role-hosp-list li { padding: 6px 0; font-size: 13px; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+  .role-hosp-list li:last-child { border-bottom: none; }
+  .role-mkt-list { list-style: none; padding: 0; margin: 8px 0 0; }
+  .role-mkt-list li { padding: 5px 0; font-size: 12px; color: var(--text-secondary); }
+
+  .role-timeline { display: flex; flex-direction: column; gap: 0; }
+  .role-tl-item { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .role-tl-item:last-child { border-bottom: none; }
+  .role-tl-item .yr { font-size: 13px; font-weight: 700; color: #f87171; min-width: 56px; flex-shrink: 0; }
+  .role-tl-item .ev { font-size: 13px; font-weight: 600; color: var(--text-primary); min-width: 200px; flex-shrink: 0; }
+  .role-tl-item .ds { font-size: 12px; color: var(--text-secondary); }
+
+  @media (max-width: 768px) {
+    /* 移动端：侧边栏改为可折叠顶部栏目，内容区占满剩余高度（修复原横向 flex 把视图挤压到 0 宽） */
+    #body-wrap { flex-direction: column; }
+    aside { width: 100%; min-width: 0; height: auto; max-height: none; z-index: 11; position: relative; flex-shrink: 0; }
+    aside.collapsed { width: 100%; min-width: 0; height: 0; min-height: 0; max-height: 0; padding: 0; border: none; overflow: hidden; }
+    #sidebar-toggle { display: flex; left: auto; right: 8px; top: 8px; width: 28px; height: 28px; border-radius: 6px; font-size: 12px; }
+    #search-box { left: 8px; top: 8px; }
+    #node-search { width: calc(100vw - 56px); max-width: 240px; }
+    /* 触屏手势：启用 SVG 平移/缩放，避免被浏览器滚动劫持 */
+    #view-graph, #view-graph svg,
+    #view-arch, #view-arch svg,
+    #view-flow, #view-flow svg { touch-action: none; }
+    /* 顶栏横向可滚动，避免按钮被挤压换行 */
+    #topbar { overflow-x: auto; flex-wrap: nowrap; }
+    #topbar .brand { display: none; }
+    #topbar .view-btn { padding: 6px 10px; font-size: 11px; white-space: nowrap; }
+    #theme-btn { width: 32px; height: 32px; padding: 0; font-size: 15px; flex-shrink: 0; }
+    /* 详情面板改为底部抽屉，移动端更好操作 */
+    #detail-panel {
+      top: auto; bottom: 0; right: 0; left: 0; width: 100%;
+      max-height: 70vh; border-radius: 16px 16px 0 0;
+    }
+    @keyframes panelSlideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    /* 缩放/图例按钮缩小并贴边，避免相互遮挡 */
+    #controls, #arch-controls, #flow-controls { bottom: 12px; right: 12px; gap: 4px; }
+    #controls .ctrl-btn, #arch-controls button, #flow-controls button { width: 30px; height: 30px; font-size: 13px; }
+    #edge-toggle { bottom: 12px; left: 12px; max-width: 60vw; }
+    #edge-toggle button { padding: 4px 8px; font-size: 10px; }
+
+    /* === 移动端样式优化 v2：双模式适配 === */
+    /* 顶栏紧凑化 */
+    #topbar { padding: 6px 10px; gap: 4px; flex-wrap: wrap; }
+    #topbar .view-btn { padding: 5px 8px; font-size: 10.5px; }
+    #theme-btn { width: 30px; height: 30px; padding: 0; font-size: 14px; flex-shrink: 0; }
+    /* 侧栏更紧凑 */
+    aside section { padding: 10px 12px; }
+    aside section h3 { font-size: 10px; margin-bottom: 6px; letter-spacing: 0.05em; }
+    .legend-group { margin-bottom: 8px; }
+    .legend-group h4 { font-size: 11px; margin-bottom: 4px; }
+    .legend-item { font-size: 11px; padding: 1px 0; }
+    .legend-line { width: 16px; }
+    /* Role 视图卡片字号缩小 */
+    .role-card { padding: 12px 14px; margin-bottom: 10px; border-radius: 10px; }
+    .role-card h2 { font-size: 16px; }
+    .role-card h3 { font-size: 13px; }
+    .role-card .stat-num { font-size: 20px; }
+    .role-card .stat-label { font-size: 10px; }
+    .role-card p { font-size: 12px; line-height: 1.5; }
+    .role-tl-item { padding: 6px 0; gap: 8px; }
+    .role-tl-item .yr { font-size: 11px; min-width: 42px; }
+    .role-tl-item .ev { font-size: 11px; min-width: 0; flex: 1; }
+    .role-tl-item .ds { font-size: 10px; line-height: 1.4; }
+    .role-hosp-list li { font-size: 12px; padding: 4px 0; }
+    /* 详情面板在移动端更易操作 */
+    #detail-panel { font-size: 13px; }
+    #detail-panel .dp-header { padding: 14px 16px 12px; }
+    #detail-panel .dp-name { font-size: 15px; }
+    #detail-panel .dp-sub { font-size: 11px; }
+    #detail-panel .dp-desc { font-size: 12px; line-height: 1.5; }
+    /* 底部 footer 缩小 */
+    #site-footer { padding: 4px 10px; font-size: 10px; min-height: 26px; }
+    #site-footer .footer-inner { gap: 3px 6px; font-size: 10px; }
+    /* 触摸目标不小于 28px */
+    #sidebar-toggle, #controls .ctrl-btn, #arch-controls button, #flow-controls button { min-width: 28px; min-height: 28px; }
+    /* 亮色模式移动端：背景更柔，避免过白刺眼 */
+    [data-theme="light"] body { background: linear-gradient(180deg, #f1f5f9 0%, #f8fafc 60%); }
+    [data-theme="light"] #topbar { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border-bottom-color: rgba(0, 0, 0, 0.06); }
+    [data-theme="light"] aside { background: var(--surface); border-right-color: var(--border); }
+    [data-theme="light"] #site-footer { background: var(--surface); border-top-color: var(--border); }
+    [data-theme="light"] .role-card { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
+    /* 暗色模式移动端：背景更柔和 */
+    [data-theme="dark"] body { background: linear-gradient(180deg, #0a1018 0%, #0b1120 60%); }
+  }
+
+  /* ====== DETAIL PANEL ====== */
+  #detail-panel {
+    position: absolute; top: 10px; right: 10px; z-index: 1000;
+    width: 360px; max-height: calc(100% - 60px);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transition: background 0.35s, border-color 0.35s;
+    pointer-events: auto;
+  }
+  #detail-panel.visible { display: flex; animation: panelSlideIn 0.25s ease-out; }
+  @keyframes panelSlideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  #detail-panel .dp-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  #detail-panel .dp-icon {
+    font-size: 28px; width: 44px; height: 44px;
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  #detail-panel .dp-icon.participant { background: rgba(59,130,246,0.15); }
+  #detail-panel .dp-icon.system { background: rgba(245,158,11,0.15); }
+  #detail-panel .dp-title { flex: 1; }
+  #detail-panel .dp-name { font-size: 17px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px; }
+  #detail-panel .dp-sub { font-size: 12px; color: var(--text-secondary); }
+  #detail-panel .dp-badge {
+    display: inline-block; font-size: 11px; padding: 2px 10px; border-radius: 10px; margin-top: 4px;
+  }
+  #detail-panel .dp-badge.participant { background: rgba(59,130,246,0.15); color: var(--badge-participant); }
+  #detail-panel .dp-badge.system { background: rgba(245,158,11,0.15); color: var(--badge-system); }
+  #detail-panel .dp-close {
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border-strong);
+    background: transparent; color: var(--text-secondary); font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s;
+  }
+  #detail-panel .dp-close:hover { background: var(--surface-hover); color: var(--text-primary); }
+  #detail-panel .dp-body {
+    padding: 16px 20px; overflow-y: auto; flex: 1;
+  }
+  #detail-panel .dp-section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-muted); margin-bottom: 10px; margin-top: 14px;
+  }
+  #detail-panel .dp-section-title:first-child { margin-top: 0; }
+  #detail-panel .dp-desc {
+    font-size: 13px; color: var(--text-secondary); line-height: 1.7;
+  }
+  #detail-panel .dp-conn-item {
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px; color: var(--text-primary);
+  }
+  #detail-panel .dp-conn-item:last-child { border-bottom: none; }
+  #detail-panel .dp-conn-dir { font-size: 11px; color: var(--text-muted); width: 22px; flex-shrink: 0; line-height: 1.8; }
+  #detail-panel .dp-conn-target { flex: 1; min-width: 80px; line-height: 1.8; }
+  #detail-panel .dp-conn-label {
+    font-size: 11px; color: var(--text-secondary);
+    padding: 2px 8px; border-radius: 4px;
+    background: var(--surface-hover);
+    white-space: nowrap; flex-shrink: 0; margin: 2px 0;
+  }
+  .dp-info-row {
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .dp-info-row:last-child { border-bottom: none; }
+  .dp-info-label {
+    font-size: 11px; color: var(--text-muted);
+    min-width: 64px; padding-top: 2px;
+    text-transform: uppercase; letter-spacing: 0.05em; flex-shrink: 0;
+  }
+  .dp-info-value {
+    font-size: 13px; color: var(--text-primary); line-height: 1.6;
+  }
+
+  /* ====== D3 Load Fail ====== */
+  .d3-fail-msg {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; color: var(--text-muted); font-size: 14px; text-align: center;
+  }
+
+  /* ====== SITE FOOTER (disclaimer) ====== */
+  #site-footer {
+    flex: 0 0 auto;
+    min-height: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    padding: 5px 18px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    position: relative;
+    z-index: 15;
+    transition: background .35s, border-color .35s, color .35s;
+  }
+  #site-footer .brand { color: var(--text-secondary); font-weight: 600; letter-spacing: .02em; }
+  #site-footer .sep { opacity: .45; }
+
+  /* ====== WATERMARK (full-page subtle attribution) ====== */
+  .kg-watermark {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='320'%20height='180'%3E%3Ctext%20x='50%25'%20y='50%25'%20fill='rgba(148%2C163%2C184%2C0.16)'%20font-size='13'%20font-style='italic'%20font-family='system-ui%2CPingFang%20SC%2CMicrosoft%20YaHei%2Csans-serif'%20text-anchor='middle'%20dominant-baseline='middle'%20transform='rotate(-30%20160%2090)'%3E%E7%9F%A5%E8%A1%8C%E6%97%85%E4%BA%BA%E7%9A%84%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1%3C/text%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 320px 180px;
+    opacity: 1;
+  }
+  [data-theme="light"] .kg-watermark {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='320'%20height='180'%3E%3Ctext%20x='50%25'%20y='50%25'%20fill='rgba(100%2C116%2C139%2C0.13)'%20font-size='13'%20font-style='italic'%20font-family='system-ui%2CPingFang%20SC%2CMicrosoft%20YaHei%2Csans-serif'%20text-anchor='middle'%20dominant-baseline='middle'%20transform='rotate(-30%20160%2090)'%3E%E7%9F%A5%E8%A1%8C%E6%97%85%E4%BA%BA%E7%9A%84%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1%3C/text%3E%3C/svg%3E");
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <span class="brand">航空航天行业知识图谱</span>
+  <button class="view-btn active" data-view="role">📊 行业总览</button>
+  <button class="view-btn" data-view="graph">🔗 关系网络</button>
+  <button class="view-btn" data-view="arch">🏗 业务架构</button>
+  <button class="view-btn" data-view="flow">🔄 业务流程</button>
+  <span class="spacer"></span>
+  <button id="theme-btn" title="切换亮色/暗色模式">🌙</button>
+</div>
+
+<!-- BODY -->
+<div id="body-wrap">
+  <aside id="sidebar" class="collapsed">
+    <section id="sec-general">
+      <h3>图例</h3>
+      <div class="legend-group">
+        <h4>节点类型</h4>
+        <div class="legend-item"><span class="legend-dot participant"></span> 市场参与者</div>
+        <div class="legend-item"><span class="legend-dot system"></span> 核心系统</div>
+      </div>
+      <div class="legend-group">
+        <h4>关系类型</h4>
+        <div class="legend-item"><span class="legend-line business"></span> 业务流</div>
+        <div class="legend-item"><span class="legend-line data"></span> 数据流</div>
+        <div class="legend-item"><span class="legend-line fund"></span> 资金流</div>
+        <div class="legend-item"><span class="legend-line regulatory"></span> 监管/报送</div>
+        <div class="legend-item"><span class="legend-line instruction"></span> 指令流</div>
+      </div>
+    </section>
+    <section     <section id="sec-layers" style="display:none;">
+      <h3>架构分层</h3>
+      <div class="legend-item layer-legend"><span class="swatch L1"></span> 运营与市场层</div>
+      <div class="legend-item layer-legend"><span class="swatch L2"></span> 整机集成层</div>
+      <div class="legend-item layer-legend"><span class="swatch L3"></span> 系统/部件供应层</div>
+      <div class="legend-item layer-legend"><span class="swatch L4"></span> 数字与保障系统层</div>
+      <div class="legend-item layer-legend"><span class="swatch L5"></span> 适航与监管层</div>
+    </section>
+  </aside>
+  <button id="sidebar-toggle" class="collapsed" title="折叠侧栏">▶</button>
+
+  <!-- Detail panel (shared, positioned absolute within body-wrap) -->
+  <div id="detail-panel">
+    <div class="dp-header">
+      <span class="dp-icon" id="dp-icon"></span>
+      <div class="dp-title">
+        <div class="dp-name" id="dp-name"></div>
+        <div class="dp-sub" id="dp-sub"></div>
+        <span class="dp-badge" id="dp-badge"></span>
+      </div>
+      <button class="dp-close" id="dp-close" title="关闭 (Esc)">✕</button>
+    </div>
+    <div class="dp-body">
+      <div class="dp-section-title">职责与用途</div>
+      <div class="dp-desc" id="dp-desc"></div>
+      <div id="dp-info-rows"></div>
+      <div class="dp-section-title" style="margin-top:14px;">关联关系</div>
+      <div id="dp-connections"></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-graph">
+    <div id="search-box">
+      <span id="search-icon">🔍</span>
+      <input type="text" id="node-search" placeholder="搜索节点名称/职能/描述..." autocomplete="off">
+      <span id="search-count"></span>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+    <div id="edge-toggle" style="display:none;">
+      <button data-type="business" class="active">业务流</button>
+      <button data-type="data" class="active">数据流</button>
+      <button data-type="fund" class="active">资金流</button>
+      <button data-type="regulatory" class="active">监管报送</button>
+      <button data-type="instruction" class="active">指令流</button>
+    </div>
+    <div id="controls" style="display:none;">
+      <button class="ctrl-btn" id="btn-zoom-in" title="放大">+</button>
+      <button class="ctrl-btn" id="btn-zoom-out" title="缩小">−</button>
+      <button class="ctrl-btn" id="btn-reset" title="重置">↺</button>
+    </div>
+  </div>
+
+  <div class="view pz-view" id="view-arch">
+    <div class="arch-tooltip" id="arch-tooltip"></div>
+    <svg id="arch-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="arch-controls">
+      <button id="arch-zoom-in" title="放大">+</button>
+      <button id="arch-zoom-out" title="缩小">−</button>
+      <button id="arch-reset" title="重置">↺</button>
+    </div>
+  </div>
+
+  <div class="view pz-view" id="view-flow">
+    <div class="flow-tooltip" id="flow-tooltip"></div>
+    <svg id="flow-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="flow-controls">
+      <button id="flow-zoom-in" title="放大">+</button>
+      <button id="flow-zoom-out" title="缩小">−</button>
+      <button id="flow-reset" title="重置">↺</button>
+    </div>
+  </div>
+
+  <div class="view active" id="view-role">
+    <div id="role-page" class="role-page"></div>
+  </div>
+</div>
+
+<script>
+// ==========================================================
+// SVG HELPER — reduce createElementNS boilerplate
+// ==========================================================
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs={}, parent) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v != null && v !== undefined) e.setAttribute(k, v);
+  }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+// ==========================================================
+// SHARED PAN/ZOOM — replaces 3 duplicate CSS-transform zooms
+// Uses viewBox manipulation: supports drag-pan + wheel-zoom
+// ==========================================================
+let _pzMoved = false;
+
+function enablePanZoom(viewEl, svgEl, opts = {}) {
+  const { zoomInId, zoomOutId, resetId } = opts;
+
+  // Read initial viewBox
+  let vbStr = svgEl.getAttribute("viewBox");
+  if (!vbStr) {
+    const w = +svgEl.getAttribute("width") || 1000;
+    const h = +svgEl.getAttribute("height") || 600;
+    vbStr = `0 0 ${w} ${h}`;
+    svgEl.setAttribute("viewBox", vbStr);
+  }
+  const [bx, by, bw, bh] = vbStr.split(/\s+/).map(Number);
+  let scale = 1, px = bx, py = by;
+
+  // Make SVG fill container via CSS (viewBox handles virtual canvas)
+  viewEl.style.overflow = "hidden";
+  svgEl.style.width = "100%";
+  svgEl.style.height = "100%";
+  svgEl.removeAttribute("width");
+  svgEl.removeAttribute("height");
+
+  function apply() {
+    const w = bw / scale, h = bh / scale;
+    svgEl.setAttribute("viewBox", `${px} ${py} ${w} ${h}`);
+  }
+
+  // Wheel zoom — zoom toward mouse position
+  viewEl.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = viewEl.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / r.width * (bw / scale) + px;
+    const my = (e.clientY - r.top) / r.height * (bh / scale) + py;
+    const d = e.deltaY > 0 ? 0.85 : 1.18;
+    const ns = Math.max(0.2, Math.min(6, scale * d));
+    px = mx - (mx - px) * (scale / ns);
+    py = my - (my - py) * (scale / ns);
+    scale = ns;
+    apply();
+  }, { passive: false });
+
+  // Drag pan
+  let drag = false, moved = false, sx, sy, spx, spy;
+  viewEl.addEventListener("pointerdown", e => {
+    if (e.target.closest("button, [data-id], .flow-box, text")) return;
+    drag = true; moved = false;
+    sx = e.clientX; sy = e.clientY;
+    spx = px; spy = py;
+    _pzMoved = false;
+    viewEl.classList.add("pz-grabbing");
+    viewEl.setPointerCapture(e.pointerId);
+  });
+  viewEl.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+      moved = true; _pzMoved = true;
+    }
+    const r = viewEl.getBoundingClientRect();
+    px = spx - dx / r.width * (bw / scale);
+    py = spy - dy / r.height * (bh / scale);
+    apply();
+  });
+  viewEl.addEventListener("pointerup", e => {
+    if (!drag) return;
+    drag = false;
+    viewEl.classList.remove("pz-grabbing");
+    try { viewEl.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (moved) setTimeout(() => { _pzMoved = false; }, 100);
+  });
+  viewEl.addEventListener("pointercancel", () => {
+    drag = false;
+    viewEl.classList.remove("pz-grabbing");
+  });
+
+  // Button controls
+  const zi = zoomInId && document.getElementById(zoomInId);
+  const zo = zoomOutId && document.getElementById(zoomOutId);
+  const rs = resetId && document.getElementById(resetId);
+  if (zi) zi.onclick = () => { scale = Math.min(6, scale * 1.3); apply(); };
+  if (zo) zo.onclick = () => { scale = Math.max(0.2, scale / 1.3); apply(); };
+  if (rs) rs.onclick = () => { scale = 1; px = bx; py = by; apply(); };
+
+  return {
+    reset() { scale = 1; px = bx; py = by; apply(); }
+  };
+}
+
+// ==========================================================
+// DATA: Nodes
+// ==========================================================
+const allNodes = [
+  { id:"oem",      name:"整机制造商", group:"participant", sub:"设计集成总装", desc:"民用飞机整机 Original Equipment Manufacturer，负责总体设计、系统集成、总装交付与客服支援（中国商飞、波音、空客、Embraer）。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"tier1",    name:"系统供应商", group:"participant", sub:"发动机航电等", desc:"提供发动机、航电、飞控、起落架、环控等系统级产品，是飞机性能与适航符合性的关键决定方（GE/罗罗/赛峰、霍尼韦尔、柯林斯）。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"tier2",    name:"零部件/材料", group:"participant", sub:"锻件复材标准件", desc:"供应钛合金锻件、复材构件、标准件、连接件等，构成飞机结构制造的底层配套。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"material", name:"原材料", group:"participant", sub:"铝锂碳纤维", desc:"铝锂合金、碳纤维复合材料、高温合金等航空材料，是轻量化与结构强度的物质基础。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"airline",  name:"航空公司", group:"participant", sub:"客运货运运营", desc:"飞机运营方与最终用户，负责机队规划、航线运营、维修决策与安全运行（国航、东航、南航、国泰）。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"airport",  name:"机场", group:"participant", sub:"枢纽支线机场", desc:"提供跑道、机位、廊桥与旅客服务，是飞机起降与地面保障的物理节点。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"mro",      name:"MRO维修", group:"participant", sub:"大修定检改装", desc:"Maintenance/Repair/Overhaul 企业，承担飞机与发动机定检、大修、改装与航材保障。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"lessor",   name:"租赁公司", group:"participant", sub:"飞机租赁融资", desc:"通过经营租赁/融资租赁向航空公司提供飞机，全球约半数机队由租赁公司持有（中银航空租赁、Aercap）。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"atc",      name:"空管", group:"participant", sub:"空域流量管理", desc:"空中交通管理与空域运行机构，负责航班放行、航路调度与流量控制，保障飞行安全与正点。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"ra",       name:"适航认证", group:"participant", sub:"适航当局试飞", desc:"适航当局与试飞机构（CAAC/FAA/EASA、试飞院），负责型号合格审定、生产许可与持续适航管理。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"regulator",name:"民航局", group:"participant", sub:"运行安全监管", desc:"民用航空局（CAAC）及地区管理局，实施运行合格审定、机场许可、安全监督与国际合作。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"insurer",  name:"保险/再保", group:"participant", sub:"航空险再保险", desc:"提供机身险、第三者责任险、战争险等航空保险与再保险，转移运营与资产风险。", complexity:"—", difficulty:"—", vendor:"—" },
+  { id:"plm",      name:"PLM系统", group:"system", sub:"MBSE构型管理", desc:"产品全生命周期管理，支撑基于模型的系统工程（MBSE）、构型管理与数字孪生，是复杂装备协同研发底座。", complexity:"⭐⭐⭐⭐", difficulty:"多专业构型基线、MBSE 数据融合、与仿真/制造贯通", vendor:"西门子Teamcenter | 达索3DEXPERIENCE | 自研" },
+  { id:"erp",      name:"ERP系统", group:"system", sub:"产供销协同", desc:"贯通采购、生产、库存与财务，支撑按单装配与全球供应链协同。", complexity:"⭐⭐⭐⭐", difficulty:"按架次成本核算、长交期物料齐套、多基地协同", vendor:"SAP | 用友 | Oracle" },
+  { id:"mes",      name:"MES系统", group:"system", sub:"脉动总装线", desc:"制造执行系统，管理总装脉动线的工序、工时、追溯与准时化配送。", complexity:"⭐⭐⭐⭐⭐", difficulty:"脉动节拍控制、海量工序防错、与 PLM/ERP 实时协同", vendor:"自研 | 航天信息 | 宝信" },
+  { id:"mro_sys",  name:"MRO系统", group:"system", sub:"维修航材管理", desc:"维修管理与航材库存系统，支撑定检工单、可靠性数据与航材预测。", complexity:"⭐⭐⭐⭐", difficulty:"适航记录可追溯、航材适航性管控、可靠性分析", vendor:"Sabre | 优利特 | 自研" },
+  { id:"fms",      name:"飞管系统(FMS)", group:"system", sub:"飞控导航软件", desc:"Flight Management System，飞控与导航核心软件，集导航、性能、导引与监控于一体。", complexity:"⭐⭐⭐⭐⭐", difficulty:"高安全等级(DO-178C)、多冗余、适航认证周期长", vendor:"柯林斯 | 霍尼韦尔 | 自研" },
+  { id:"ifs",      name:"集成仿真", group:"system", sub:"气动结构仿真", desc:"气动、结构、操稳与系统集成的多学科仿真平台，支撑方案迭代与适航符合性验证。", complexity:"⭐⭐⭐⭐", difficulty:"高精度 CFD/CAE、HPC 算力、模型校验", vendor:"ANSYS | 达索SIMULIA | 自研" },
+  { id:"amos",     name:"航材运维", group:"system", sub:"航材与可靠性", desc:"航材计划与可靠性管理系统，支撑航材预测性保障与机队可用率提升。", complexity:"⭐⭐⭐", difficulty:"可靠性模型、航材共享网络、与 MRO 协同", vendor:"Sabre | 自建" },
+];
+
+const allLinks = [
+  { source:"oem",      target:"tier1",    type:"business",    label:"系统发包" },
+  { source:"tier1",    target:"tier2",    type:"business",    label:"零部件采购" },
+  { source:"tier2",    target:"material", type:"business",    label:"原材料采购" },
+  { source:"oem",      target:"airline",  type:"business",    label:"飞机交付" },
+  { source:"lessor",   target:"airline",  type:"business",    label:"租赁提供" },
+  { source:"airline",  target:"airport",  type:"business",    label:"起降保障" },
+  { source:"airport",  target:"mro",      type:"business",    label:"地勤维修" },
+  { source:"airline",  target:"mro",      type:"business",    label:"定检委托" },
+  { source:"oem",      target:"mro",      type:"business",    label:"原厂维修授权" },
+  { source:"airline",  target:"insurer",  type:"business",    label:"投保" },
+  { source:"oem",      target:"ra",       type:"business",    label:"TC申请" },
+  { source:"tier1",    target:"oem",      type:"data",        label:"构型/质量数据" },
+  { source:"mro",      target:"oem",      type:"data",        label:"可靠性数据" },
+  { source:"airline",  target:"oem",      type:"data",        label:"运行数据" },
+  { source:"fms",      target:"oem",      type:"data",        label:"飞行数据" },
+  { source:"mro_sys",  target:"erp",      type:"data",        label:"航材/库存" },
+  { source:"airport",  target:"atc",      type:"data",        label:"航班流量" },
+  { source:"airline",  target:"lessor",   type:"fund",        label:"租金支付" },
+  { source:"airline",  target:"oem",      type:"fund",        label:"购机款" },
+  { source:"airport",  target:"airline",  type:"fund",        label:"起降/停场费" },
+  { source:"airline",  target:"insurer",  type:"fund",        label:"保费" },
+  { source:"mro",      target:"airline",  type:"fund",        label:"维修费" },
+  { source:"oem",      target:"tier1",    type:"fund",        label:"系统货款" },
+  { source:"oem",      target:"ra",       type:"regulatory",  label:"适航审定" },
+  { source:"ra",       target:"regulator",type:"regulatory",  label:"颁证/上报" },
+  { source:"regulator",target:"airline",  type:"regulatory",  label:"运行审定" },
+  { source:"regulator",target:"airport",  type:"regulatory",  label:"机场许可" },
+  { source:"oem",      target:"regulator",type:"regulatory",  label:"型号备案" },
+  { source:"airline",  target:"regulator",type:"regulatory",  label:"安全报送" },
+  { source:"regulator",target:"oem",      type:"regulatory",  label:"监管/排放要求" },
+  { source:"oem",      target:"mes",      type:"instruction", label:"生产指令" },
+  { source:"plm",      target:"mes",      type:"instruction", label:"工艺下发" },
+  { source:"erp",      target:"mes",      type:"instruction", label:"排产计划" },
+  { source:"oem",      target:"plm",      type:"instruction", label:"研发协同" },
+  { source:"ra",       target:"oem",      type:"instruction", label:"工程指令(EO)" },
+  { source:"mes",      target:"mro_sys",  type:"instruction", label:"维修数据回传" },
+];
+
+const nMap = new Map(allNodes.map(n => [n.id, n]));
+const markerColors = {
+  business:"#475569", data:"#0891b2", fund:"#059669", regulatory:"#dc2626", instruction:"#d97706",
+};
+const icons = {
+  oem:"✈",tier1:"⚙",tier2:"🔩",material:"🧱",airline:"🛫",airport:"🏢",mro:"🔧",lessor:"💼",atc:"🗼",
+  ra:"📜",regulator:"🏛",insurer:"🛡",
+  plm:"📐",erp:"🗂",mes:"🏭",mro_sys:"🛠",fms:"🧭",ifs:"🖥",amos:"📦",
+};
+const typeNames = { business:"运营协同", data:"航电数据", fund:"航空金融", regulatory:"适航监管", instruction:"工程指令流" };
+
+// ==========================================================
+// THEME TOGGLE
+// ==========================================================
+(function(){
+  const saved = localStorage.getItem("kg-theme") || "dark";
+  document.documentElement.setAttribute("data-theme", saved);
+  updateThemeBtn(saved);
+  document.getElementById("theme-btn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("kg-theme", next);
+    updateThemeBtn(next);
+  });
+  function updateThemeBtn(t) {
+    document.getElementById("theme-btn").textContent = t === "dark" ? "🌙" : "☀";
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key === "kg-theme") {
+      const t = e.newValue || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+      updateThemeBtn(t);
+    }
+  });
+})();
+
+// ==========================================================
+// SHARED: Build connection lookup
+// ==========================================================
+function buildConnMap() {
+  const m = new Map();
+  allNodes.forEach(n => m.set(n.id, new Set()));
+  allLinks.forEach(l => {
+    const s = typeof l.source==="string"?l.source:l.source.id;
+    const t = typeof l.target==="string"?l.target:l.target.id;
+    m.get(s)?.add(t); m.get(t)?.add(s);
+  });
+  return m;
+}
+const connMap = buildConnMap();
+
+// ==========================================================
+// SHARED: Detail Panel
+// ==========================================================
+function showDetailPanel(node) {
+  const panel = document.getElementById("detail-panel");
+  panel.classList.add("visible");
+  document.getElementById("dp-icon").textContent = icons[node.id] || "●";
+  document.getElementById("dp-icon").className = "dp-icon " + node.group;
+  document.getElementById("dp-name").textContent = node.name;
+  document.getElementById("dp-sub").textContent = node.sub;
+  document.getElementById("dp-desc").textContent = node.desc;
+  const badge = document.getElementById("dp-badge");
+  badge.textContent = node.group === "participant" ? "市场参与者" : "核心系统";
+  badge.className = "dp-badge " + node.group;
+
+  // Meta info: complexity/difficulty/vendor (only for systems)
+  const infoDiv = document.getElementById("dp-info-rows");
+  if (node.complexity && node.complexity !== "—") {
+    infoDiv.style.display = "block";
+    infoDiv.innerHTML = `
+      <div class="dp-info-row">
+        <span class="dp-info-label">复杂度</span>
+        <span class="dp-info-value">${node.complexity}</span>
+      </div>
+      <div class="dp-info-row">
+        <span class="dp-info-label">核心难点</span>
+        <span class="dp-info-value">${node.difficulty || "—"}</span>
+      </div>
+      <div class="dp-info-row">
+        <span class="dp-info-label">服务商</span>
+        <span class="dp-info-value">${node.vendor || "—"}</span>
+      </div>`;
+  } else {
+    infoDiv.style.display = "none";
+    infoDiv.innerHTML = "";
+  }
+
+  const connDiv = document.getElementById("dp-connections");
+  connDiv.innerHTML = "";
+  const conns = [];
+  allLinks.forEach(l => {
+    const s = typeof l.source==="string"?l.source:l.source.id;
+    const t = typeof l.target==="string"?l.target:l.target.id;
+    let target = null, dir = "";
+    if (s === node.id) { target = nMap.get(t); dir = "→"; }
+    if (t === node.id) { target = nMap.get(s); dir = "←"; }
+    if (target) {
+      conns.push({ target, dir, label: l.label, type: typeNames[l.type] || l.type, color: markerColors[l.type] });
+    }
+  });
+  // Group by target name for bidirectional
+  const grouped = new Map();
+  conns.forEach(c => {
+    const key = c.target.id;
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(c);
+  });
+  grouped.forEach((items, key) => {
+    const el = document.createElement("div");
+    el.className = "dp-conn-item";
+    const targetNode = items[0].target;
+    el.innerHTML = `
+      <span class="dp-conn-dir">↔</span>
+      <span class="dp-conn-target">${targetNode.name}</span>
+      ${items.map(c => `<span class="dp-conn-label" style="color:${c.color};border-left:2px solid ${c.color}">${c.type}:${c.label}</span>`).join("")}
+    `;
+    connDiv.appendChild(el);
+  });
+}
+
+function hideDetailPanel() {
+  document.getElementById("detail-panel").classList.remove("visible");
+}
+
+document.getElementById("dp-close").addEventListener("click", hideDetailPanel);
+
+// ==========================================================
+// VIEW 1: FORCE GRAPH — with select animation + search
+// ==========================================================
+let graphState = null;
+
+function initForceGraph() {
+  const container = document.getElementById("view-graph");
+  const tooltip = document.getElementById("tooltip");
+  const W = container.clientWidth;
+  const H = container.clientHeight;
+
+  d3.select(container).selectAll("svg").remove();
+  const svg = d3.select(container).append("svg").attr("viewBox",[0,0,W,H]);
+  const defs = svg.append("defs");
+
+  // glow filters
+  ["participant","system"].forEach((g,i)=>{
+    const c = i===0?"rgba(59,130,246,0.8)":"rgba(245,158,11,0.8)";
+    const f = defs.append("filter").attr("id","glow-"+g).attr("x","-50%").attr("y","-50%").attr("width","200%").attr("height","200%");
+    f.append("feGaussianBlur").attr("stdDeviation","3").attr("result","blur");
+    f.append("feFlood").attr("flood-color",c).attr("flood-opacity","0.6").attr("result","color");
+    f.append("feComposite").attr("in","color").attr("in2","blur").attr("operator","in").attr("result","glow");
+    const m2 = f.append("feMerge"); m2.append("feMergeNode").attr("in","glow"); m2.append("feMergeNode").attr("in","SourceGraphic");
+  });
+
+  // Arrow markers
+  Object.entries(markerColors).forEach(([type,color])=>{
+    defs.append("marker").attr("id","arrow-"+type).attr("viewBox","0 0 10 7")
+      .attr("refX",24).attr("refY",3.5).attr("markerWidth",6).attr("markerHeight",4).attr("orient","auto-start-reverse")
+      .append("path").attr("d","M 0 0 L 10 3.5 L 0 7 Z").attr("fill",color).attr("opacity",0.7);
+  });
+
+  const gRoot = svg.append("g");
+  const zoom = d3.zoom().scaleExtent([0.2,3]).on("zoom", ev => gRoot.attr("transform", ev.transform));
+  svg.call(zoom);
+
+  const nodes = allNodes.map(n=>({...n}));
+  const links = allLinks.map(l=>({...l, source:l.source, target:l.target}));
+
+  // BIGGER distances & repulsion for spacing
+  const sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d=>d.id).distance(d=>{
+      if(d.type==="regulatory") return 280;
+      if(d.type==="data") return 200;
+      if(d.type==="fund") return 220;
+      if(d.type==="instruction") return 210;
+      return 180;
+    }))
+    .force("charge", d3.forceManyBody().strength(-900))
+    .force("center", d3.forceCenter(W/2,H/2))
+    .force("collision", d3.forceCollide().radius(d=>d.group==="participant"?55:48))
+    .force("x", d3.forceX(W/2).strength(0.02))
+    .force("y", d3.forceY(H/2).strength(0.02));
+
+  // Links
+  const linkG = gRoot.append("g").attr("class","links");
+  const linkEls = linkG.selectAll("g").data(links).join("g").attr("class","link-group");
+  linkEls.append("line").attr("class","link-line")
+    .attr("stroke",d=>markerColors[d.type]).attr("stroke-width",1.5).attr("stroke-opacity",0.35)
+    .attr("stroke-dasharray",d=>d.type==="regulatory"?"6,4":d.type==="data"?"4,3":null)
+    .attr("marker-end",d=>`url(#arrow-${d.type})`);
+  linkEls.append("text").attr("class","edge-label").text(d=>d.label).attr("dy",-8);
+
+  // Nodes
+  const nodeG = gRoot.append("g").attr("class","nodes");
+  const nodeEls = nodeG.selectAll("g").data(nodes).join("g").attr("class","node")
+    .call(d3.drag()
+      .on("start",(ev,d)=>{ if(!ev.active)sim.alphaTarget(0.3).restart(); d.fx=d.x; d.fy=d.y; })
+      .on("drag",(ev,d)=>{ d.fx=ev.x; d.fy=ev.y; })
+      .on("end",(ev,d)=>{ if(!ev.active)sim.alphaTarget(0); d.fx=null; d.fy=null; })
+    );
+
+  nodeEls.append("circle").attr("class","node-circle")
+    .attr("r",d=>d.group==="participant"?22:18)
+    .attr("fill",d=>d.group==="participant"?"var(--participant)":"var(--system)")
+    .attr("filter",d=>d.group==="participant"?"url(#glow-participant)":"url(#glow-system)")
+    .attr("stroke",d=>d.group==="participant"?"#60a5fa":"#fbbf24")
+    .attr("stroke-width",1.5).attr("stroke-opacity",0.5)
+    .style("cursor","pointer");
+
+  // Entrance animation
+  nodeEls.attr("opacity", 0)
+    .transition().duration(600).delay((d,i)=>i*30)
+    .attr("opacity", 1);
+
+  const nodeLabels = nodeEls.append("g").attr("class","node-labels");
+  nodeLabels.append("text").attr("text-anchor","middle").attr("dy",5).attr("fill","#fff").attr("pointer-events","none")
+    .attr("font-size",d=>d.group==="participant"?15:13)
+    .text(d=>icons[d.id]||"●");
+  nodeLabels.append("text").attr("text-anchor","middle").attr("dy",d=>d.group==="participant"?40:34)
+    .attr("fill","var(--text-primary)").attr("font-size",13).attr("font-weight",700).attr("pointer-events","none")
+    .text(d=>d.name);
+  nodeLabels.append("text").attr("text-anchor","middle").attr("dy",d=>d.group==="participant"?55:47)
+    .attr("fill","var(--text-secondary)").attr("font-size",11).attr("font-weight",500).attr("pointer-events","none")
+    .text(d=>d.sub);
+
+  // ---- SELECTION STATE ----
+  let selectedId = null;
+  const connectedSet = new Set();
+  let searchQuery = "";
+
+  function applySelection(nodeId) {
+    selectedId = nodeId;
+    connectedSet.clear();
+
+    if (nodeId) {
+      const conn = connMap.get(nodeId) || new Set();
+      conn.forEach(id => connectedSet.add(id));
+    }
+
+    // Link lines: selected → animated flow; connected → normal highlight; other → dim
+    linkEls.selectAll(".link-line").each(function(l){
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      const el = d3.select(this);
+      el.classed("link-selected-flow", false);
+
+      if (!nodeId) {
+        el.attr("stroke-opacity",0.35).attr("stroke-width",1.5);
+      } else if (s===nodeId || t===nodeId) {
+        el.attr("stroke-opacity",0.95).attr("stroke-width",3.5);
+        el.classed("link-selected-flow", true);
+      } else if (connectedSet.has(s) || connectedSet.has(t)) {
+        el.attr("stroke-opacity",0.5).attr("stroke-width",2);
+      } else {
+        el.attr("stroke-opacity",0.06).attr("stroke-width",1);
+      }
+    });
+
+    // Edge labels
+    linkEls.selectAll(".edge-label").each(function(l){
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      const el = d3.select(this);
+      if (!nodeId) { el.attr("opacity",0.85).attr("font-weight","500").attr("font-size","12px").attr("fill","var(--text-secondary)"); }
+      else if (s===nodeId || t===nodeId) { el.attr("opacity",1).attr("fill","#ffffff").attr("font-weight","bold").attr("font-size","14px"); }
+      else { el.attr("opacity",0.1).attr("font-weight","normal").attr("font-size","12px"); }
+    });
+
+    // Nodes
+    nodeEls.selectAll("circle").attr("opacity", n => {
+      if (!nodeId) return 1;
+      if (n.id===nodeId) return 1;
+      if (connectedSet.has(n.id)) return 0.85;
+      return 0.15;
+    }).attr("stroke-width", n => {
+      if (n.id===nodeId) return 4;
+      if (connectedSet.has(n.id)) return 2;
+      return 1.5;
+    });
+    nodeLabels.attr("opacity", n => {
+      if (!nodeId) return 1;
+      if (n.id===nodeId || connectedSet.has(n.id)) return 1;
+      return 0.15;
+    });
+  }
+
+  // ---- SEARCH STATE ----
+  function applySearch() {
+    const countEl = document.getElementById("search-count");
+    if (!searchQuery) {
+      countEl.textContent = "";
+      applySelection(selectedId);
+      return;
+    }
+
+    const matches = new Set();
+    allNodes.forEach(n => {
+      if (n.name.toLowerCase().includes(searchQuery) ||
+          n.sub.toLowerCase().includes(searchQuery) ||
+          n.desc.toLowerCase().includes(searchQuery)) {
+        matches.add(n.id);
+      }
+    });
+
+    countEl.textContent = `${matches.size} 个匹配`;
+
+    // Dim non-matching nodes
+    nodeEls.selectAll("circle").attr("opacity", n => matches.has(n.id) ? 1 : 0.1)
+      .attr("stroke-width", n => matches.has(n.id) ? 3 : 1.5);
+    nodeLabels.attr("opacity", n => matches.has(n.id) ? 1 : 0.1);
+
+    // Highlight links connected to matching nodes
+    linkEls.selectAll(".link-line").attr("stroke-opacity", l => {
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      if (matches.has(s) && matches.has(t)) return 0.8;
+      if (matches.has(s) || matches.has(t)) return 0.4;
+      return 0.05;
+    }).attr("stroke-width", l => {
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      if (matches.has(s) && matches.has(t)) return 2.5;
+      if (matches.has(s) || matches.has(t)) return 1.5;
+      return 0.8;
+    });
+
+    linkEls.selectAll(".edge-label").attr("opacity", l => {
+      const s = typeof l.source==="string"?l.source:l.source.id;
+      const t = typeof l.target==="string"?l.target:l.target.id;
+      if (matches.has(s) && matches.has(t)) return 1;
+      if (matches.has(s) || matches.has(t)) return 0.5;
+      return 0.05;
+    });
+  }
+
+  // Search input handler
+  const searchInput = document.getElementById("node-search");
+  searchInput.addEventListener("input", () => {
+    searchQuery = searchInput.value.trim().toLowerCase();
+    applySearch();
+  });
+
+  // Click node → select + show detail panel
+  nodeEls.on("click", (ev,d) => {
+    ev.stopPropagation();
+    if (selectedId === d.id) {
+      applySelection(null);
+      hideDetailPanel();
+    } else {
+      applySelection(d.id);
+      showDetailPanel(d);
+      // Clear search on node selection
+      if (searchQuery) {
+        searchInput.value = "";
+        searchQuery = "";
+        document.getElementById("search-count").textContent = "";
+      }
+    }
+  });
+
+  // Click background → deselect + hide panel
+  svg.on("click", () => { applySelection(null); hideDetailPanel(); });
+
+  // Hover tooltip (works even when something is selected)
+  nodeEls.on("mouseenter", (ev,d)=>{
+    tooltip.style.opacity=1;
+    tooltip.innerHTML=`<div class="name">${d.name}</div><div class="category">${d.sub}</div>`;
+  }).on("mousemove", ev => {
+    tooltip.style.left=(ev.offsetX+16)+"px"; tooltip.style.top=(ev.offsetY-50)+"px";
+  }).on("mouseleave", ()=>{
+    tooltip.style.opacity=0;
+  });
+
+  // Buttons
+  document.getElementById("btn-zoom-in").onclick = ()=> svg.transition().duration(300).call(zoom.scaleBy,1.3);
+  document.getElementById("btn-zoom-out").onclick = ()=> svg.transition().duration(300).call(zoom.scaleBy,0.7);
+  document.getElementById("btn-reset").onclick = ()=> svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+
+  // Edge type toggles
+  const visTypes = new Set(["business","data","fund","regulatory","instruction"]);
+  document.querySelectorAll("#edge-toggle button").forEach(btn => {
+    btn.onclick = ()=>{
+      const t = btn.dataset.type;
+      if(visTypes.has(t)){ visTypes.delete(t); btn.classList.remove("active"); }
+      else { visTypes.add(t); btn.classList.add("active"); }
+      linkEls.style("display", l => visTypes.has(l.type)?null:"none");
+    };
+  });
+
+  sim.on("tick", ()=>{
+    linkEls.selectAll("line").attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y);
+    linkEls.selectAll("text").attr("x",d=>(d.source.x+d.target.x)/2).attr("y",d=>(d.source.y+d.target.y)/2);
+    nodeEls.attr("transform", d=>`translate(${d.x},${d.y})`);
+  });
+
+  // Resize — debounced
+  let resizeTO;
+  window.addEventListener("resize", ()=>{
+    clearTimeout(resizeTO);
+    resizeTO = setTimeout(()=>{
+      const w2=container.clientWidth, h2=container.clientHeight;
+      svg.attr("viewBox",[0,0,w2,h2]);
+      sim.force("center",d3.forceCenter(w2/2,h2/2)).alpha(0.3).restart();
+    },250);
+  });
+
+  graphState = { svg, zoom, sim, linkEls, nodeEls, nodeLabels, applySelection, applySearch, searchInput };
+}
+
+// ==========================================================
+// VIEW 2: ARCHITECTURE — bigger gaps + select animation + pan/zoom
+// ==========================================================
+
+const archLayers = [
+  { id:"L1", name:"运营与市场层",     lc:"var(--arch-lane-l1)", bc:"var(--arch-lane-l1-border)", tc:"#60a5fa", nodes:["airline","lessor","airport","insurer","mro"] },
+  { id:"L2", name:"整机集成层",       lc:"var(--arch-lane-l2)", bc:"var(--arch-lane-l2-border)", tc:"#fbbf24", nodes:["oem"] },
+  { id:"L3", name:"系统/部件供应层",  lc:"var(--arch-lane-l3)", bc:"var(--arch-lane-l3-border)", tc:"#f87171", nodes:["tier1","tier2","material"] },
+  { id:"L4", name:"数字与保障系统层", lc:"var(--arch-lane-l4)", bc:"var(--arch-lane-l4-border)", tc:"#34d399", nodes:["plm","erp","mes","mro_sys","fms","ifs","amos"] },
+  { id:"L5", name:"适航与监管层",     lc:"var(--arch-lane-l5)", bc:"var(--arch-lane-l5-border)", tc:"#a78bfa", nodes:["ra","regulator","atc"] },
+];
+
+function initArchitectureView() {
+  const container = document.getElementById("view-arch");
+  const svg = document.getElementById("arch-svg");
+  const tooltip = document.getElementById("arch-tooltip");
+
+  const MARGIN = { top: 16, right: 50, bottom: 16, left: 200 };
+  const LAYER_GAP = 28;
+  const NODE_W = 150, NODE_H = 52;
+  const NODE_GAP_X = 28;
+  const NODE_GAP_Y = 22;
+  const LABEL_W = 180;
+
+  // Calculate dimensions
+  const laneInfos = [];
+  let totalH = MARGIN.top;
+  archLayers.forEach((layer, li) => {
+    const nCount = layer.nodes.length;
+    const rows = nCount > 4 ? 2 : 1;
+    const colsPerRow = Math.ceil(nCount / rows);
+    const laneH = rows * NODE_H + (rows - 1) * NODE_GAP_Y + 32;
+    laneInfos.push({ layer, li, rows, colsPerRow, laneH, nCount });
+    totalH += laneH + (li < archLayers.length - 1 ? LAYER_GAP : 0);
+  });
+  totalH += MARGIN.bottom;
+
+  const TOTAL_W = Math.max(1400, LABEL_W + MARGIN.left + 7 * NODE_W + 6 * NODE_GAP_X + MARGIN.right);
+
+  svg.setAttribute("viewBox", `0 0 ${TOTAL_W} ${totalH}`);
+  svg.innerHTML = "";
+
+  // Defs
+  const defs = svgEl("defs", {}, svg);
+
+  // Arrow markers
+  Object.entries(markerColors).forEach(([type,color])=>{
+    const m = svgEl("marker", { id:"arch-arrow-"+type, viewBox:"0 0 10 7", refX:10, refY:3.5, markerWidth:7, markerHeight:5, orient:"auto" }, defs);
+    svgEl("path", { d:"M 0 0 L 10 3.5 L 0 7 Z", fill:color, opacity:0.6 }, m);
+  });
+
+  // Animated dash style
+  const animDash = svgEl("style", {}, defs);
+  animDash.textContent = `
+    @keyframes arch-dash-flow { to { stroke-dashoffset: -24; } }
+    .arch-selected-flow { stroke-dasharray: 8 4; animation: arch-dash-flow 0.6s linear infinite; }
+  `;
+
+  // Drop shadow
+  const filter = svgEl("filter", { id:"arch-shadow" }, defs);
+  svgEl("feDropShadow", { dx:0, dy:2, "stdDeviation":4, "flood-color":"rgba(0,0,0,0.3)" }, filter);
+
+  // Background
+  svgEl("rect", { width:TOTAL_W, height:totalH, fill:"var(--arch-bg)" }, svg);
+
+  const gAll = svgEl("g", {}, svg);
+
+  // Node positioning helper
+  function nodePos(li, idx) {
+    const info = laneInfos[li];
+    const row = Math.floor(idx / info.colsPerRow);
+    const col = idx % info.colsPerRow;
+    const thisRowCount = Math.min(info.nCount - row * info.colsPerRow, info.colsPerRow);
+    const rowWidth = thisRowCount * NODE_W + (thisRowCount - 1) * NODE_GAP_X;
+
+    let cy = MARGIN.top;
+    for (let i=0;i<li;i++) cy += laneInfos[i].laneH + LAYER_GAP;
+    cy += 26;
+
+    const startX = MARGIN.left + LABEL_W + (TOTAL_W - MARGIN.left - LABEL_W - MARGIN.right - rowWidth) / 2;
+    const x = startX + col * (NODE_W + NODE_GAP_X);
+    const y = cy + row * (NODE_H + NODE_GAP_Y);
+    return { x, y };
+  }
+
+  const nodePositions = {};
+  archLayers.forEach((layer, li) => {
+    layer.nodes.forEach((nid, idx) => { nodePositions[nid] = nodePos(li, idx); });
+  });
+
+  // Draw lane backgrounds
+  archLayers.forEach((layer, li) => {
+    let yTop = MARGIN.top;
+    for (let i=0;i<li;i++) yTop += laneInfos[i].laneH + LAYER_GAP;
+    const laneH = laneInfos[li].laneH;
+
+    svgEl("rect", {
+      x: MARGIN.left, y: yTop,
+      width: TOTAL_W - MARGIN.left - MARGIN.right, height: laneH,
+      rx: 8, fill: layer.lc, stroke: layer.bc, "stroke-width": 1
+    }, gAll);
+
+    const txt = svgEl("text", {
+      x: MARGIN.left + 10, y: yTop + 20,
+      fill: layer.tc, "font-size": 14, "font-weight": 700,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+      class:"arch-layer-label"
+    }, gAll);
+    txt.textContent = layer.name;
+  });
+
+  // Draw ALL paths, store references for animation
+  const pathElements = [];
+
+  allLinks.forEach(link => {
+    const sid = typeof link.source==="string"?link.source:link.source.id;
+    const tid = typeof link.target==="string"?link.target:link.target.id;
+    if (!nodePositions[sid] || !nodePositions[tid]) return;
+
+    const sp = nodePositions[sid];
+    const tp = nodePositions[tid];
+    const sLayer = archLayers.findIndex(l=>l.nodes.includes(sid));
+    const tLayer = archLayers.findIndex(l=>l.nodes.includes(tid));
+    const sCenterX = sp.x + NODE_W/2;
+    const tCenterX = tp.x + NODE_W/2;
+    const sy = sp.y + NODE_H/2;
+    const ty = tp.y + NODE_H/2;
+
+    let d;
+    if (sLayer === tLayer) {
+      // Same layer: curved
+      if (sp.x + NODE_W/2 < tp.x + NODE_W/2) {
+        const cx = (sp.x + NODE_W + tp.x)/2;
+        d = `M ${sp.x+NODE_W} ${sy} C ${cx} ${sy-20} ${cx} ${ty-20} ${tp.x} ${ty}`;
+      } else {
+        const cx = (sp.x + tp.x+NODE_W)/2;
+        d = `M ${sp.x} ${sy} C ${cx} ${sy+20} ${cx} ${ty+20} ${tp.x+NODE_W} ${ty}`;
+      }
+    } else if (sLayer < tLayer) {
+      // Top-down
+      const gap = (tp.y - (sp.y+NODE_H)) / 3;
+      d = `M ${sCenterX} ${sp.y+NODE_H+2} L ${sCenterX} ${sp.y+NODE_H+gap} L ${tCenterX} ${tp.y-gap} L ${tCenterX} ${tp.y-2}`;
+    } else {
+      // Bottom-up
+      const sTop = sp.y; const tBottom = tp.y+NODE_H;
+      const gap = (sTop - tBottom) / 3;
+      d = `M ${sCenterX} ${sTop-2} L ${sCenterX} ${sTop-gap} L ${tCenterX} ${tBottom+gap} L ${tCenterX} ${tBottom+2}`;
+    }
+
+    const path = svgEl("path", {
+      d, stroke: markerColors[link.type], "stroke-width": 1.3,
+      "stroke-opacity": 0.35, fill:"none",
+      "stroke-dasharray": link.type==="regulatory"?"6,4":link.type==="data"?"4,3":"none",
+      "marker-end": `url(#arch-arrow-${link.type})`,
+      "data-sid": sid, "data-tid": tid, "data-type": link.type,
+      class:"arch-edge"
+    }, gAll);
+
+    // Label — use getPointAtLength for robust midpoint
+    try {
+      const len = path.getTotalLength();
+      const mid = path.getPointAtLength(len / 2);
+      const lbl = svgEl("text", {
+        x: mid.x, y: mid.y - 6,
+        fill: "var(--text-secondary)", "font-size": 11, "font-weight":"500",
+        "text-anchor":"middle",
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+        "data-sid": sid, "data-tid": tid,
+        class:"arch-edge-label"
+      }, gAll);
+      lbl.textContent = link.label.length > 7 ? link.label.substring(0,6)+"…" : link.label;
+    } catch(e) {
+      // Fallback: skip label if path measurement fails
+    }
+
+    pathElements.push({ sid, tid, pathEl: path });
+  });
+
+  // Draw nodes
+  const nodeGroups = {};
+  allNodes.forEach(node => {
+    const pos = nodePositions[node.id];
+    if (!pos) return;
+
+    const g = svgEl("g", {
+      transform:`translate(${pos.x}, ${pos.y})`,
+      "data-id": node.id,
+      class:"arch-node"
+    }, gAll);
+    g.style.cursor = "pointer";
+
+    const isP = node.group === "participant";
+    const fillC = isP ? "var(--arch-node-participant-bg)" : "var(--arch-node-system-bg)";
+    const strokeC = isP ? "var(--arch-node-participant-stroke)" : "var(--arch-node-system-stroke)";
+
+    svgEl("rect", {
+      width: NODE_W, height: NODE_H, rx: 6,
+      fill: fillC, stroke: strokeC,
+      "stroke-width": 1.5, "stroke-opacity": 0.5,
+      class:"arch-node-rect"
+    }, g);
+
+    const ic = svgEl("text", {
+      x: 16, y: 22, "font-size": 16, "text-anchor":"middle",
+      class:"arch-node-icon"
+    }, g);
+    ic.textContent = icons[node.id]||"●";
+
+    const nm = svgEl("text", {
+      x: 32, y: 22,
+      fill:"var(--arch-node-text)", "font-size": 13, "font-weight": 700,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+      class:"arch-node-name"
+    }, g);
+    nm.textContent = node.name;
+
+    const sb = svgEl("text", {
+      x: 32, y: 38,
+      fill:"var(--arch-node-sub)", "font-size": 11, "font-weight": 500,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+      class:"arch-node-sub"
+    }, g);
+    sb.textContent = node.sub;
+
+    nodeGroups[node.id] = g;
+  });
+
+  // ---- SELECTION for arch view ----
+  let archSelectedId = null;
+
+  function applyArchSelection(nodeId) {
+    archSelectedId = nodeId;
+    const connected = nodeId ? (connMap.get(nodeId) || new Set()) : new Set();
+
+    // Edge paths
+    gAll.querySelectorAll(".arch-edge").forEach(p => {
+      const s = p.getAttribute("data-sid");
+      const t = p.getAttribute("data-tid");
+      p.classList.remove("arch-selected-flow");
+      if (!nodeId) {
+        p.setAttribute("stroke-opacity", "0.35");
+        p.setAttribute("stroke-width", "1.3");
+      } else if (s===nodeId || t===nodeId) {
+        p.setAttribute("stroke-opacity", "0.95");
+        p.setAttribute("stroke-width", "3.5");
+        p.classList.add("arch-selected-flow");
+      } else if (connected.has(s) || connected.has(t)) {
+        p.setAttribute("stroke-opacity", "0.45");
+        p.setAttribute("stroke-width", "1.3");
+      } else {
+        p.setAttribute("stroke-opacity", "0.05");
+        p.setAttribute("stroke-width", "1");
+      }
+    });
+
+    // Edge labels
+    gAll.querySelectorAll(".arch-edge-label").forEach(lbl => {
+      const s = lbl.getAttribute("data-sid");
+      const t = lbl.getAttribute("data-tid");
+      if (!nodeId) {
+        lbl.setAttribute("opacity","0.85");
+        lbl.setAttribute("font-weight","500");
+        lbl.setAttribute("font-size","11");
+        lbl.setAttribute("fill","var(--text-secondary)");
+      } else if (s===nodeId || t===nodeId) {
+        lbl.setAttribute("opacity","1");
+        lbl.setAttribute("font-weight","bold");
+        lbl.setAttribute("font-size","14");
+        lbl.setAttribute("fill","#ffffff");
+      } else {
+        lbl.setAttribute("opacity","0.1");
+      }
+    });
+
+    // Nodes
+    gAll.querySelectorAll(".arch-node-rect").forEach(r => {
+      const g2 = r.parentElement;
+      const nid = g2.getAttribute("data-id");
+      if (!nodeId) {
+        r.setAttribute("opacity","1");
+        r.setAttribute("stroke-width","1.5");
+        r.removeAttribute("filter");
+        g2.querySelectorAll(".arch-node-icon,.arch-node-name,.arch-node-sub").forEach(el=>el.setAttribute("opacity","1"));
+      } else if (nid === nodeId) {
+        r.setAttribute("opacity","1");
+        r.setAttribute("stroke-width","4");
+        r.setAttribute("filter","url(#arch-shadow)");
+        g2.querySelectorAll(".arch-node-icon,.arch-node-name,.arch-node-sub").forEach(el=>el.setAttribute("opacity","1"));
+      } else if (connected.has(nid)) {
+        r.setAttribute("opacity","0.85");
+        r.setAttribute("stroke-width","2");
+        r.removeAttribute("filter");
+        g2.querySelectorAll(".arch-node-icon,.arch-node-name,.arch-node-sub").forEach(el=>el.setAttribute("opacity","0.85"));
+      } else {
+        r.setAttribute("opacity","0.2");
+        r.setAttribute("stroke-width","1");
+        r.removeAttribute("filter");
+        g2.querySelectorAll(".arch-node-icon,.arch-node-name,.arch-node-sub").forEach(el=>el.setAttribute("opacity","0.15"));
+      }
+    });
+  }
+
+  // Attach events to each node group
+  Object.entries(nodeGroups).forEach(([nid, g]) => {
+    const node = nMap.get(nid);
+    g.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (_pzMoved) return;
+      if (archSelectedId === nid) {
+        applyArchSelection(null);
+        hideDetailPanel();
+      } else {
+        applyArchSelection(nid);
+        showDetailPanel(nMap.get(nid));
+      }
+    });
+
+    g.addEventListener("mouseenter", (ev) => {
+      const tt = document.getElementById("arch-tooltip");
+      const r2 = svg.getBoundingClientRect();
+      tt.style.opacity = 1;
+      tt.innerHTML = `<div class="t-name">${node.name}</div><div class="t-sub">${node.sub}</div><div class="t-desc">${node.desc}</div>`;
+      tt.style.left = (ev.clientX - r2.left + 16) + "px";
+      tt.style.top = (ev.clientY - r2.top - 90) + "px";
+    });
+    g.addEventListener("mousemove", (ev) => {
+      const tt = document.getElementById("arch-tooltip");
+      const r2 = svg.getBoundingClientRect();
+      tt.style.left = (ev.clientX - r2.left + 16) + "px";
+      tt.style.top = (ev.clientY - r2.top - 90) + "px";
+    });
+    g.addEventListener("mouseleave", () => {
+      document.getElementById("arch-tooltip").style.opacity = 0;
+    });
+  });
+
+  // Click background deselect (suppressed after drag)
+  svg.addEventListener("click", () => {
+    if (_pzMoved) return;
+    applyArchSelection(null);
+    hideDetailPanel();
+  });
+
+  // Pan/Zoom (replaces CSS transform zoom)
+  enablePanZoom(container, svg, {
+    zoomInId: "arch-zoom-in",
+    zoomOutId: "arch-zoom-out",
+    resetId: "arch-reset"
+  });
+}
+
+// ==========================================================
+// VIEW SWITCHING
+// ==========================================================
+const viewGraph = document.getElementById("view-graph");
+const viewArch = document.getElementById("view-arch");
+const viewFlow = document.getElementById("view-flow");
+const viewRole = document.getElementById("view-role");
+const secGeneral = document.getElementById("sec-general");
+const secLayers = document.getElementById("sec-layers");
+const searchBox = document.getElementById("search-box");
+let archInitialized = false;
+let flowInitialized = false;
+let roleInitialized = false;
+let graphInitialized = false;
+
+document.querySelectorAll("#topbar .view-btn").forEach(btn => {
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#topbar .view-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const v = btn.dataset.view;
+    const isGraph = v==="graph", isArch = v==="arch", isFlow = v==="flow", isRole = v==="role";
+    viewGraph.classList.toggle("active", isGraph);
+    viewArch.classList.toggle("active", isArch);
+    viewFlow.classList.toggle("active", isFlow);
+    viewRole.classList.toggle("active", isRole);
+    secGeneral.style.display = (isFlow || isRole) ? "none" : "block";
+    secLayers.style.display = isArch ? "block" : "none";
+    document.getElementById("edge-toggle").style.display = isGraph ? "flex" : "none";
+    document.getElementById("controls").style.display = isGraph ? "flex" : "none";
+    searchBox.classList.toggle("visible", isGraph);
+    const sidebar = document.getElementById("sidebar");
+    const toggleBtn = document.getElementById("sidebar-toggle");
+    // 默认折叠：所有视图均不展开图例，仅当用户主动点击 ▶ 按钮才展开
+    sidebar.classList.add("collapsed");
+    toggleBtn.classList.add("collapsed");
+    toggleBtn.textContent = "▶";
+    if (isGraph && !graphInitialized) {
+      if (typeof d3 !== "undefined") { initForceGraph(); }
+      else {
+        const vg = document.getElementById("view-graph");
+        const msg = document.createElement("div");
+        msg.className = "d3-fail-msg";
+        msg.textContent = "⚠ D3.js 加载失败 — 请检查网络连接后刷新页面";
+        vg.appendChild(msg);
+      }
+      graphInitialized = true;
+    }
+    if (isArch && !archInitialized) { initArchitectureView(); archInitialized = true; }
+    if (isFlow && !flowInitialized) { initFlowView(); flowInitialized = true; }
+    if (isRole && !roleInitialized) { initRoleView(); roleInitialized = true; }
+    hideDetailPanel();
+  });
+});
+
+// Sidebar toggle
+document.getElementById("sidebar-toggle").addEventListener("click", ()=>{
+  const sb=document.getElementById("sidebar"), st=document.getElementById("sidebar-toggle");
+  sb.classList.toggle("collapsed"); st.classList.toggle("collapsed");
+  st.textContent = sb.classList.contains("collapsed") ? "▶" : "◀";
+});
+
+// Keyboard shortcuts
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    hideDetailPanel();
+    if (graphState) {
+      graphState.applySelection(null);
+      if (graphState.searchInput.value) {
+        graphState.searchInput.value = "";
+        graphState.applySearch();
+      }
+    }
+  }
+});
+
+// ==========================================================
+// VIEW 3: FLOW — 业务流程泳道图 + pan/zoom + tooltips
+// ==========================================================
+
+function initFlowView() {
+  const container = document.getElementById("view-flow");
+  const svg = document.getElementById("flow-svg");
+  const tooltip = document.getElementById("flow-tooltip");
+  const LM = 150;
+  const COL_GAP = 44;
+    const phaseColW = [636, 426, 636, 426, 636, 426];;
+  const colLeftX = [];
+  { let ax = LM + 14; phaseColW.forEach((w, i) => { colLeftX[i] = ax; ax += w + COL_GAP; }); }
+  const SW = colLeftX[colLeftX.length - 1] + phaseColW[phaseColW.length - 1] + 40;
+  const TM = 26;
+  const BM = 14;
+  const LH = 72;
+
+  // Track boxes for phase highlighting
+  const allBoxes = [];
+  let allArrows = [];
+  const boxesByPhase = [];
+  const phaseHeaderGroups = [];
+
+  // 8 lanes — clear separation
+    const lanes = [
+    { id:"A", name:"航空公司",          color:"#3b82f6", bg:"rgba(59,130,246,0.04)" },
+    { id:"B", name:"飞机租赁",          color:"#6366f1", bg:"rgba(99,102,241,0.04)" },
+    { id:"C", name:"整机制造商",        color:"#f59e0b", bg:"rgba(245,158,11,0.04)" },
+    { id:"D", name:"系统/部件供应",     color:"#fbbf24", bg:"rgba(245,158,11,0.03)" },
+    { id:"E", name:"总装制造",          color:"#34d399", bg:"rgba(16,185,129,0.04)" },
+    { id:"F", name:"维修保障",          color:"#14b8a6", bg:"rgba(20,184,166,0.04)" },
+    { id:"G", name:"机场/空管",         color:"#a78bfa", bg:"rgba(139,92,246,0.04)" },
+    { id:"H", name:"适航与监管",        color:"#f87171", bg:"rgba(239,68,68,0.03)" },
+  ];
+  const TH = lanes.length * LH + TM + BM;
+
+  svg.setAttribute("viewBox", `0 0 ${SW} ${TH}`);
+  svg.innerHTML = "";
+
+  // Defs
+  const defs = svgEl("defs", {}, svg);
+  const m2 = svgEl("marker", { id:"flow-arrow", viewBox:"0 0 10 7", refX:10, refY:3.5, markerWidth:6, markerHeight:4, orient:"auto" }, defs);
+  svgEl("path", { d:"M 0 0 L 10 3.5 L 0 7 Z", fill:"var(--text-secondary)", opacity:0.7 }, m2);
+
+  const g = svgEl("g", {}, svg);
+
+  // BG
+  svgEl("rect", { width:SW, height:TH, fill:"var(--bg)" }, g);
+
+  // lane Y positions
+  const ly = i => TM + i * LH;
+  const lcy = i => ly(i) + LH/2;
+
+  // Lanes
+  lanes.forEach((lane, i) => {
+    const y = ly(i);
+    svgEl("rect", {
+      x:0, y:y, width:SW, height:LH,
+      fill:lane.bg, stroke:lane.color, "stroke-opacity":0.28, "stroke-width":1.5
+    }, g);
+
+    // bottom border strong
+    if (i < lanes.length-1) {
+      svgEl("line", {
+        x1:LM, y1:y+LH, x2:SW, y2:y+LH,
+        stroke:lane.color, "stroke-opacity":0.35, "stroke-width":1.5
+      }, g);
+    }
+
+    // Lane header bg
+    svgEl("rect", {
+      x:0, y:y, width:LM, height:LH,
+      fill:"var(--surface-hover)", stroke:lane.color,
+      "stroke-opacity":0.45, "stroke-width":1.5
+    }, g);
+
+    // Right border line (fixes invalid stroke-width="0 0 0 2.5")
+    svgEl("line", {
+      x1:LM, y1:y, x2:LM, y2:y+LH,
+      stroke:lane.color, "stroke-opacity":0.4, "stroke-width":2.5
+    }, g);
+
+    const txt = svgEl("text", {
+      x: LM/2, y: y + LH/2 + 5,
+      fill: lane.color, "font-size":14, "font-weight":700,
+      "text-anchor":"middle",
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif"
+    }, g);
+    txt.textContent = lane.name;
+  });
+
+  // Helper: box helper — with tooltip support
+  const BW = 192, BH = 42;
+
+  function drawBox(nx, ny, nw, nh, label, sub, color, phaseIndex=-1) {
+    const r = svgEl("rect", {
+      x:nx, y:ny, width:nw, height:nh, rx:6,
+      fill:color, "fill-opacity":0.18,
+      stroke:color, "stroke-opacity":0.5, "stroke-width":2,
+      class:"flow-box"
+    }, g);
+    allBoxes.push(r);
+    if (phaseIndex >= 0) {
+      if (!boxesByPhase[phaseIndex]) boxesByPhase[phaseIndex] = [];
+      boxesByPhase[phaseIndex].push(r);
+    }
+
+    svgEl("text", {
+      x:nx+nw/2, y:ny+nh/2-3,
+      fill:color, "font-size":13, "font-weight":700,
+      "text-anchor":"middle",
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif"
+    }, g).textContent = label;
+
+    if (sub) {
+      svgEl("text", {
+        x:nx+nw/2, y:ny+nh/2+14,
+        fill:"var(--text-secondary)", "font-size":10,
+        "text-anchor":"middle",
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif"
+      }, g).textContent = sub;
+    }
+
+    // Tooltip events
+    r.addEventListener("mouseenter", (ev) => {
+      tooltip.style.opacity = 1;
+      tooltip.innerHTML = `<div class="ft-label">${label}</div>${sub ? `<div class="ft-sub">${sub}</div>` : ""}`;
+    });
+    r.addEventListener("mousemove", (ev) => {
+      const rect = container.getBoundingClientRect();
+      tooltip.style.left = (ev.clientX - rect.left + 12) + "px";
+      tooltip.style.top = (ev.clientY - rect.top - 30) + "px";
+    });
+    r.addEventListener("mouseleave", () => {
+      tooltip.style.opacity = 0;
+    });
+
+    return { x:nx, y:ny, w:nw, h:nh, cx:nx+nw/2, cy:ny+nh/2, r:nx+nw, b:ny+nh, rect:r };
+  }
+
+  // Place box at (phase, lane, k) — k = horizontal index within the phase column (no overflow)
+  function boxAt(pi, li, k, label, sub, color) {
+    const x = colLeftX[pi] + 12 + (k || 0) * (BW + 18);
+    return drawBox(x, lcy(li)-BH/2, BW, BH, label, sub, color, pi);
+  }
+
+  // Arrow helpers
+  function arrowBetween(from, to, color="#64748b", label="") {
+    const fx = from.r, fy = from.cy, tx = to.x, ty = to.cy;
+    const midX = (fx+tx)/2;
+    const d = `M ${fx} ${fy} C ${midX} ${fy} ${midX} ${ty} ${tx} ${ty}`;
+    const p = svgEl("path", {
+      d, stroke:color, "stroke-width":3, "stroke-opacity":0.75,
+      fill:"none", "marker-end":"url(#flow-arrow)"
+    }, g);
+    p.classList.add("flow-arrow-anim");
+    if (label) {
+      svgEl("text", {
+        x:midX, y:Math.min(fy,ty)-9,
+        fill:color, "font-size":10, "font-weight":600,
+        "text-anchor":"middle",
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif"
+      }, g).textContent = label;
+    }
+  }
+  function arrowVert(fromBox, toBox, color="#64748b", label="") {
+    const x = fromBox.cx, y1 = fromBox.b+2, y2 = toBox.y-2;
+    const d = `M ${x} ${y1} L ${x} ${y2}`;
+    const p = svgEl("path", {
+      d, stroke:color, "stroke-width":3, "stroke-opacity":0.75,
+      fill:"none", "marker-end":"url(#flow-arrow)"
+    }, g);
+    p.classList.add("flow-arrow-anim");
+    if (label) {
+      svgEl("text", {
+        x:x+14, y:(y1+y2)/2+4,
+        fill:color, "font-size":10, "font-weight":600,
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif"
+      }, g).textContent = label;
+    }
+  }
+  function arrowTo(pi, li, fromBox, color="#64748b", label="") {
+    const tx = colLeftX[pi]+12, ty = lcy(li), fx = fromBox.r, fy = fromBox.cy;
+    const midX = (fx+tx)/2;
+    const d = `M ${fx} ${fy} C ${midX} ${fy} ${midX} ${ty} ${tx} ${ty}`;
+    const p = svgEl("path", {
+      d, stroke:color, "stroke-width":3, "stroke-opacity":0.75,
+      fill:"none", "marker-end":"url(#flow-arrow)"
+    }, g);
+    p.classList.add("flow-arrow-anim");
+    if (label) {
+      svgEl("text", {
+        x:midX, y:Math.min(fy,ty)-9,
+        fill:color, "font-size":10, "font-weight":600,
+        "text-anchor":"middle",
+        "font-family":"PingFang SC, Microsoft YaHei, sans-serif"
+      }, g).textContent = label;
+    }
+  }
+
+  // ====== Phase columns: colLeftX / phaseColW already defined above (variable width) ======
+
+  // Phase header bar
+    const phases = [
+    { label:"❶ 选型与采购",  sub:"机队→订单",     color:"#3b82f6" },
+    { label:"❷ 适航审定",    sub:"TC/PC颁证",     color:"#a78bfa" },
+    { label:"❸ 总装制造",    sub:"排产→总装",     color:"#fbbf24" },
+    { label:"❹ 交付与运营",  sub:"交付→投运",     color:"#34d399" },
+    { label:"❺ 维修与定检",  sub:"定检→保障",     color:"#14b8a6" },
+    { label:"❻ 监管与安全",  sub:"运行→合规",     color:"#f87171" },
+  ];
+  phases.forEach((ph, pi) => {
+    const cx = colLeftX[pi];
+    const cw = phaseColW[pi];
+    const hg = svgEl("g", { class:"phase-header", "data-phase":pi, style:`color:${ph.color}` }, g);
+    phaseHeaderGroups.push(hg);
+    if (pi > 0) {
+      svgEl("line", {
+        x1:cx-COL_GAP/2, y1:TM, x2:cx-COL_GAP/2, y2:TH-BM,
+        stroke:"var(--border-strong)", "stroke-opacity":0.7, "stroke-width":1.5,
+        "stroke-dasharray":"5,5"
+      }, g);
+    }
+    svgEl("rect", {
+      x:cx, y:0, width:cw, height:TM+2,
+      fill:ph.color, "fill-opacity":0.25, stroke:ph.color, "stroke-opacity":0.4, "stroke-width":1
+    }, hg);
+    svgEl("text", {
+      x:cx+8, y:TM-8,
+      fill:"var(--text-primary)", "font-size":13, "font-weight":800,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+      "pointer-events":"none"
+    }, hg).textContent = ph.label;
+    svgEl("text", {
+      x:cx+cw-8, y:TM-8,
+      fill:"var(--text-secondary)", "font-size":10, "font-weight":700,
+      "font-family":"PingFang SC, Microsoft YaHei, sans-serif",
+      "text-anchor":"end",
+      "pointer-events":"none"
+    }, hg).textContent = ph.sub;
+
+    hg.addEventListener("click", (e) => {
+      e.stopPropagation();
+      highlightPhase(pi);
+    });
+  });
+
+  function resetHighlight() {
+    allBoxes.forEach(b => b.classList.remove("dimmed", "highlighted"));
+    allArrows.forEach(a => a.classList.remove("dimmed"));
+    phaseHeaderGroups.forEach(hg => hg.classList.remove("active"));
+  }
+  function highlightPhase(idx) {
+    resetHighlight();
+    if (boxesByPhase[idx]) boxesByPhase[idx].forEach(b => b.classList.add("highlighted"));
+    phaseHeaderGroups[idx]?.classList.add("active");
+    allArrows.forEach(a => a.classList.add("dimmed"));
+  }
+
+    // ====== PLACE BOXES (each phase's boxes stay within its own column) ======
+  // ❶ 选型与采购 (pi=0)
+  const b_a0 = boxAt(0, 0, 0, "机队规划", "需求·选型", "#3b82f6");
+  const b_b0 = boxAt(0, 1, 0, "租赁/融资", "方案·结构", "#6366f1");
+  const b_c0 = boxAt(0, 2, 0, "商务订单", "谈判·选型", "#f59e0b");
+  arrowTo(0, 1, b_a0, "#64748b", "选机需求");
+  arrowTo(0, 2, b_a0, "#64748b", "选型意向");
+
+  // ❷ 适航审定 (pi=1)
+  const b_c1 = boxAt(1, 2, 0, "合格审定申请", "TC/PC提交", "#f59e0b");
+  const b_h1 = boxAt(1, 7, 0, "适航审定", "CAAC/FAA/EASA", "#f87171");
+  arrowTo(1, 2, b_c0, "#64748b", "订单驱动");
+  arrowTo(1, 7, b_c1, "#64748b", "提交TC申请");
+
+  // ❸ 总装制造 (pi=2)
+  const b_c2 = boxAt(2, 2, 0, "排产计划", "ERP→MES", "#f59e0b");
+  const b_d2 = boxAt(2, 3, 0, "系统供件", "发动机/航电", "#fbbf24");
+  const b_e2 = boxAt(2, 4, 0, "总装脉动", "部装·总装", "#34d399");
+  arrowTo(2, 2, b_c1, "#64748b", "审定通过");
+  arrowTo(2, 3, b_c2, "#64748b", "供件需求");
+  arrowTo(2, 4, b_d2, "#64748b", "供件到位");
+
+  // ❹ 交付与运营 (pi=3)
+  const b_e3 = boxAt(3, 4, 0, "下线交付", "试飞·接机", "#34d399");
+  const b_a3 = boxAt(3, 0, 0, "接收投运", "入列·运行", "#3b82f6");
+  arrowVert(b_e2, b_e3, "#475569", "下线");
+  arrowTo(3, 0, b_e3, "#64748b", "交付接收");
+
+  // ❺ 维修与定检 (pi=4)
+  const b_a4 = boxAt(4, 0, 0, "运行监控", "航班·可靠性", "#3b82f6");
+  const b_f4 = boxAt(4, 5, 0, "定检/C检", "MRO执行", "#14b8a6");
+  const b_g4 = boxAt(4, 6, 0, "机场保障", "地服·空管", "#a78bfa");
+  arrowVert(b_a3, b_a4, "#475569", "投运");
+  arrowTo(4, 5, b_a4, "#64748b", "定检计划");
+  arrowTo(4, 6, b_a4, "#64748b", "地面保障");
+
+  // ❻ 监管与安全 (pi=5)
+  const b_h5 = boxAt(5, 7, 0, "安全运行监管", "审定·监督", "#f87171");
+  const b_h5b = boxAt(5, 7, 1, "事件调查", "合规·上报", "#f87171");
+  arrowTo(5, 7, b_a4, "#64748b", "运行数据");
+  arrowBetween(b_h5, b_h5b, "#dc2626", "合规");
+
+  allArrows = Array.from(svg.querySelectorAll('.flow-arrow-anim'));
+
+  // Click background to reset phase highlight
+  container.addEventListener("click", (e) => {
+    if (e.target.closest(".phase-header, .flow-box, #flow-controls")) return;
+    resetHighlight();
+  });
+
+  svg.appendChild(g);
+
+  // Pan/Zoom (replaces CSS transform zoom)
+  enablePanZoom(container, svg, {
+    zoomInId: "flow-zoom-in",
+    zoomOutId: "flow-zoom-out",
+    resetId: "flow-reset"
+  });
+}
+
+// ==========================================================
+// VIEW 4: 行业总览 — 大资管格局 & 四方制衡 & 岗位分工 & 监管体系
+// HTML流式布局（对齐医疗行业知识图谱风格）
+// @author wangxin49245
+// ==========================================================
+function initRoleView() {
+  const page = document.getElementById("role-page");
+
+  // ===== Data =====
+    const indCards = [
+    { name:"商用飞机", scale:"~50架/年(中国)", share:"C919批产·C909规模运营", color:"#3b82f6", desc:"窄体机为主力，宽体 C929 在研" },
+    { name:"航空发动机", scale:"~千亿产业", share:"两机专项", color:"#f59e0b", desc:"长江 CJ1000A 完成适航认证，国产替代关键" },
+    { name:"机载系统", scale:"~三千亿", share:"航电/飞控", color:"#34d399", desc:"国产航电、飞控、起落架加速替代" },
+    { name:"MRO维修", scale:"~2500亿", share:"存量增长", color:"#14b8a6", desc:"定检/改装/发动机大修" },
+    { name:"航空租赁", scale:"~全球机队50%租赁", share:"中资领先", color:"#a78bfa", desc:"中银/国银位列全球前列" },
+    { name:"通航/无人机", scale:"~快速增长", share:"新增长极", color:"#f87171", desc:"eVTOL/工业无人机" },
+  ];
+
+  const syiParties = [
+    { label:"整机制造商", sub:"链主", color:"#f59e0b", desc:"总体设计与集成", arr:"← 订单/需求" },
+    { label:"系统供应商", sub:"配套", color:"#3b82f6", desc:"发动机/航电", arr:"→ 供货" },
+    { label:"航空公司", sub:"客户", color:"#6366f1", desc:"运营与采购", arr:"→ 购机/租赁" },
+    { label:"适航监管", sub:"规则", color:"#f87171", desc:"审定与安全", arr:"→ 审定/监管" },
+  ];
+
+  const mgRows = [
+    ["<span style='color:#f59e0b;font-weight:600'>总体</span>","总体/系统工程岗","MBSE、构型基线、数字孪生"],
+    ["<span style='color:#3b82f6;font-weight:600'>结构</span>","复材/强度岗","气动外形、复材结构、疲劳验证"],
+    ["<span style='color:#14b8a6;font-weight:600'>系统</span>","航电/飞控岗","飞管、导航、适航符合性"],
+    ["<span style='color:#10b981;font-weight:600'>制造</span>","脉动线/工艺岗","部装总装、准时化配送"],
+    ["<span style='color:#ef4444;font-weight:600'>质量</span>","适航/质量岗","TC/PC、持续适航"],
+    ["<span style='color:#6366f1;font-weight:600'>供应链</span>","采购/供应商岗","长交期齐套、全球协同"],
+    ["<span style='color:#a78bfa;font-weight:600'>客服</span>","支援/培训岗","航材、技术出版物、机组培训"],
+  ];
+  const ctRows = [
+    ["<span style='color:#14b8a6;font-weight:600'>系统</span>","软硬件工程师","系统设计与验证"],
+    ["<span style='color:#10b981;font-weight:600'>制造</span>","工艺/计划岗","齐套、JIT 配送"],
+    ["<span style='color:#ef4444;font-weight:600'>质量</span>","质量工程岗","适航符合性、过程控制"],
+  ];
+  const slRows = [
+    ["<span style='color:#6366f1;font-weight:600'>运营</span>","机队/航线岗","机队规划、航线网络"],
+    ["<span style='color:#10b981;font-weight:600'>维修</span>","可靠性岗","定检计划、可靠性监控"],
+    ["<span style='color:#14b8a6;font-weight:600'>保障</span>","地服/运控岗","地服、运行控制"],
+  ];
+
+  const topMgrs = [
+    "1. 中国商飞（C919/ARJ21）", "2. 波音（B737/787）", "3. 空客（A320/A350）",
+    "4. Embraer（E2系列）", "5. 中航西飞（运20/民机）", "6. 航空工业沈飞",
+    "7. 航空工业成飞", "8. 空客天津（A320总装）", "9. 波音舟山（完工中心）", "10. 昌河/哈飞（直升机）",
+  ];
+  const mktInfo = [
+    "全球窄体机需求旺盛，中国为最大增量市场之一",
+    "C919 累计交付约32架、订单超千架，批产与航线规模化",
+    "机载系统与发动机国产替代加速推进",
+    "MRO 随机队规模增长持续扩容",
+    "eVTOL 与低空经济成为新增长极",
+  ];
+
+  const cmpData = [
+    ["整机制造商","中国商飞", "波音/空客", "空客/达索", "伊尔/图波列夫"],
+    ["发动机路线","长江CJ1000A在研", "GE/普惠/罗罗", "赛峰/罗罗", "土星/彼尔姆"],
+    ["适航体系","CCAR-21(参照FAA)", "FAR", "CS/EASA", "AP-25"],
+    ["供应链","全球协同+自主", "全球分包", "欧洲协同", "本土为主"],
+  ];
+
+  const profitData = [
+    ["整机制造商","机体利润+服务", "后期服务与备件是利润池"],
+    ["发动机厂商","高利润售后", "小时包修(RTB)贡献大头"],
+    ["MRO企业","维修服务费", "定检与发动机大修为主"],
+    ["租赁公司","租金利差", "表外融资、残值管理"],
+    ["机场","起降/非航收入", "非航商业收入占比提升"],
+    ["保险公司","保费-赔付差", "机身险与责任险"],
+  ];
+
+  const regBodyRows = [
+    ["民航局（CAAC）","行业监管、运行合格审定", "全行业"],
+    ["适航审定司/CDE","型号/生产许可审定", "制造商与产品"],
+    ["空管委/空管单位","空域与流量管理", "航班运行"],
+    ["地区管理局","辖区安全运行监督", "辖区单位"],
+    ["ICAO（国际）","国际适航与标准协调", "跨境运行"],
+  ];
+  const laws = [
+    ["1995年","《民用航空法》颁布","行业根本大法"],
+    ["2007年","CCAR-21 适航规章","型号/生产许可框架"],
+    ["2017年","C919 成功首飞","国产大飞机里程碑"],
+    ["2022年","C919 获 TC/PC","型号合格证与生产许可证"],
+    ["2023年","C919 商业首航","东航全球首发用户"],
+    ["2024年","C929 宽体立项研制","远程宽体布局"],
+    ["2025年","长江-1000A 完成适航认证","国产发动机装机在即"],
+    ["2025年","C919 交付提速·国产机队占比约4.5%","批产与航线规模化"],
+  ];
+
+  // --- helper: build table HTML ---
+  function tbl(headers, rows) {
+    let h = "<table><thead><tr>";
+    headers.forEach(hd => h += "<th>"+hd+"</th>");
+    h += "</tr></thead><tbody>";
+    rows.forEach(r => {
+      h += "<tr>";
+      r.forEach(c => h += "<td>"+c+"</td>");
+      h += "</tr>";
+    });
+    h += "</tbody></table>";
+    return h;
+  }
+
+  // --- build HTML ---
+    let h = "";
+
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title\">一、航空航天产业格局（截至2025年底）</h2>";
+  h += "<div class=\"role-cards\">";
+  indCards.forEach(c => {
+    h += "<div class=\"role-ind-card\" style=\"border-color:"+c.color+";background:"+c.color+"11\">";
+    h += "<div class=\"name\" style=\"color:"+c.color+"\">"+c.name+"</div>";
+    h += "<div class=\"scale\">"+c.scale+"</div>";
+    h += "<div class=\"share\">"+c.share+"</div>";
+    h += "<div class=\"desc\">"+c.desc+"</div>";
+    h += "</div>";
+  });
+  h += "</div>";
+  h += "<div class=\"role-trend\">";
+  h += "<p>▸ 产业趋势：C919 批产提速、机载与发动机国产替代、MRO 扩容、eVTOL 与低空经济兴起</p>";
+  h += "<p>▸ 价值链特征：适航审定构成极高准入壁垒，全生命周期服务（备件、维修、培训）成为利润池</p>";
+  h += "</div>";
+  h += "</section>";
+
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title s-green\">二、产业链核心角色</h2>";
+  h += "<div class=\"syi-wrap\">";
+  h += "<div class=\"syi-center\"><div class=\"t\">飞机产品</div><div class=\"s\">研 · 适航 · 运 一体</div></div>";
+  h += "<div class=\"syi-grid\">";
+  syiParties.forEach(p => {
+    h += "<div class=\"syi-node\" style=\"border-color:"+p.color+";background:"+p.color+"0F\">";
+    h += "<div class=\"label\" style=\"color:"+p.color+"\">"+p.label+"</div>";
+    h += "<div class=\"sub\">"+p.sub+"</div>";
+    h += "<div class=\"dsc\">"+p.desc+"</div>";
+    h += "<div class=\"arr\" style=\"color:"+p.color+"\">"+p.arr+"</div>";
+    h += "</div>";
+  });
+  h += "</div></div>";
+  h += "<div class=\"role-trend\">";
+  h += "<p>▸ 链主地位：整机制造商主导总体设计与系统集成，对供应商定点与适航符合性有最强话语权</p>";
+  h += "<p>▸ 适航壁垒：TC/PC 审定周期长、成本高，是行业最硬准入门槛，决定产品能否商业化</p>";
+  h += "<p>▸ 客户结构：航空公司通过自购与租赁获取运力，租赁公司持有全球约半数机队</p>";
+  h += "</div>";
+  h += "</section>";
+
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title s-purple\">三、关键岗位分工（以整机制造商为例）</h2>";
+  h += "<p class=\"role-note\">▸ 按职能模块划分：<span style='color:#f59e0b;font-weight:600'>总体</span> · <span style='color:#3b82f6;font-weight:600'>结构</span> · <span style='color:#14b8a6;font-weight:600'>系统</span> · <span style='color:#10b981;font-weight:600'>制造</span> · <span style='color:#ef4444;font-weight:600'>质量</span> · <span style='color:#6366f1;font-weight:600'>供应链</span> · <span style='color:#a78bfa;font-weight:600'>客服</span></p>";
+  h += "<div class=\"role-tables\">";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#f59e0b;background:rgba(245,158,11,0.04)\"><div class=\"tbl-title\" style=\"color:#fbbf24\">✈ 整机制造商（OEM 内部）</div>"+tbl(["职能模块","岗位","核心职责"],mgRows)+"</div>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#14b8a6;background:rgba(20,184,166,0.04)\"><div class=\"tbl-title\" style=\"color:#14b8a6\">⚙ 系统供应商（Tier 1 内部）</div>"+tbl(["职能模块","岗位","核心职责"],ctRows)+"</div>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#6366f1;background:rgba(99,102,241,0.04)\"><div class=\"tbl-title\" style=\"color:#818cf8\">🛫 航空公司（运营内部）</div>"+tbl(["职能模块","岗位","核心职责"],slRows)+"</div>";
+  h += "</div>";
+  h += "</section>";
+
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title s-blue\">四、头部企业与市场格局</h2>";
+  h += "<div class=\"role-two-col\">";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#3b82f6;background:rgba(59,130,246,0.04)\">";
+  h += "<div class=\"tbl-title\" style=\"color:#60a5fa\">🏆 整机制造商格局</div>";
+  h += "<div style=\"padding:8px 16px\"><ul class=\"role-hosp-list\">";
+  topMgrs.forEach(m => { h += "<li>"+m+"</li>"; });
+  h += "</ul><ul class=\"role-mkt-list\">";
+  mktInfo.forEach(m => { h += "<li>"+m+"</li>"; });
+  h += "</ul></div></div>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#f87171;background:rgba(248,113,113,0.04)\">";
+  h += "<div class=\"tbl-title\" style=\"color:#f87171\">🌍 中外航空产业体系对比</div>";
+  h += tbl(["维度","中国","美国","欧洲","俄罗斯"],cmpData);
+  h += "</div></div>";
+  h += "</section>";
+
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title\">五、盈利模式</h2>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:var(--border-strong);background:var(--surface)\">";
+  h += tbl(["主体","核心收入来源","特点"],profitData);
+  h += "</div>";
+  h += "</section>";
+
+  h += "<section class=\"role-section\">";
+  h += "<h2 class=\"role-section-title s-red\">六、监管体系与关键法规</h2>";
+  h += "<div class=\"role-two-col\">";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#3b82f6;background:rgba(59,130,246,0.04)\">";
+  h += "<div class=\"tbl-title\" style=\"color:#60a5fa\">📋 监管机构职责分工</div>";
+  h += tbl(["监管机构","职责范围","监管对象"],regBodyRows);
+  h += "</div>";
+  h += "<div class=\"role-tbl-card\" style=\"border-color:#f87171;background:rgba(248,113,113,0.04)\">";
+  h += "<div class=\"tbl-title\" style=\"color:#f87171\">📜 关键法规时间线</div>";
+  h += "<div style=\"padding:8px 16px\" class=\"role-timeline\">";
+  laws.forEach(law => {
+    h += "<div class=\"role-tl-item\"><span class=\"yr\">"+law[0]+"</span><span class=\"ev\">"+law[1]+"</span><span class=\"ds\">"+law[2]+"</span></div>";
+  });
+  h += "</div></div></div>";
+  h += "</section>";
+
+  page.innerHTML = h;
+}
+
+// ==========================================================
+// INIT — default to 行业总览 (role view)
+// ==========================================================
+initRoleView();
+roleInitialized = true;
+
+// D3 availability check for force graph (lazy-loaded on tab switch)
+if (typeof d3 === "undefined") {
+  // Pre-create error message; will show when user switches to graph view
+  window._d3Failed = true;
+}
+</script>
+
+<!-- WATERMARK (full-page subtle attribution) -->
+<div class="kg-watermark" aria-hidden="true"></div>
+<!-- SITE FOOTER (disclaimer) -->
+<footer id="site-footer">
+  <a class="brand" href="index.html">行业知识图谱</a>
+  <span class="sep">·</span>
+  <span>本图谱由 AI 生成，仅供个人学习使用</span>
+  <span class="sep">·</span>
+  <span>数据由 AI 自动整理自网络公开信息，如涉及侵权请联系删除</span>
+  <span class="sep">·</span>
+  <span>请勿用于任何商业用途</span>
+</footer>
+
+<script>
+/* 关系网络：切换/旋转到该视图后自动适配缩放（基于 viewBox，跨文件通用） */
+(function () {
+  function fitGraph() {
+    if (typeof graphState === "undefined" || !graphState || !graphState.svg) return;
+    var svg = graphState.svg, zoom = graphState.zoom, nodeEls = graphState.nodeEls;
+    var vb = (svg.attr("viewBox") || "0 0 1000 600").split(/[ ,]/).map(Number);
+    var W = vb[2] || 1000, H = vb[3] || 600;
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, n = 0;
+    nodeEls.each(function () {
+      var t = this.getAttribute("transform");
+      if (!t) return;
+      var m = t.match(/translate\(([-\d.]+)[ ,]([-\d.]+)\)/);
+      if (!m) return;
+      var x = +m[1], y = +m[2];
+      if (x - 26 < minX) minX = x - 26;
+      if (y - 26 < minY) minY = y - 26;
+      if (x + 26 > maxX) maxX = x + 26;
+      if (y + 26 > maxY) maxY = y + 26;
+      n++;
+    });
+    if (n === 0) return;
+    var bw = maxX - minX, bh = maxY - minY, pad = 48;
+    var k = Math.min((W - pad) / bw, (H - pad) / bh, 2.2);
+    if (!isFinite(k) || k <= 0) k = 1;
+    var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    var tx = W / 2 - k * cx, ty = H / 2 - k * cy;
+    svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
+  }
+  document.querySelectorAll("#topbar .view-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (btn.dataset.view === "graph") { setTimeout(fitGraph, 700); setTimeout(fitGraph, 1600); }
+    });
+  });
+  var rt;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () {
+      var g = document.getElementById("view-graph");
+      if (g && g.classList.contains("active")) setTimeout(fitGraph, 300);
+    }, 400);
+  });
+  window.fitGraphToView = fitGraph;
+})();
+</script>
+
+</body>
+</html>
